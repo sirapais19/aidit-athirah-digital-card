@@ -17,6 +17,13 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { weddingContacts } from "@/data/weddingContacts";
+import { createUuid } from "@/lib/tracking";
+import {
+  clearGiftTracking,
+  readGiftTracking,
+  saveGiftTracking,
+  type GiftTrackingRecord,
+} from "@/lib/giftTracking";
 
 type GiftMode = "group" | "reserve" | "cash";
 type GiftMethod = "cash" | "self";
@@ -70,6 +77,14 @@ type ReservationSuccess = {
   giftMethod: GiftMethod;
 };
 
+type GiftStatusRow = {
+  gift_title: string;
+  amount: number | string;
+  status: string;
+  gift_method: string;
+  created_at: string;
+};
+
 const iconMap: Record<string, typeof GiftIcon> = {
   coffee: Coffee,
   plate: UtensilsCrossed,
@@ -88,7 +103,7 @@ const currency = new Intl.NumberFormat("ms-MY", {
 });
 
 const modeLabel = (mode: GiftMode) =>
-  mode === "cash" ? "Cash gift" : mode === "reserve" ? "Reserve gift" : "Group gift";
+  mode === "cash" ? "Sumbangan tunai" : mode === "reserve" ? "Tempah hadiah" : "Hadiah bersama";
 
 const GiftThumb = ({
   src,
@@ -119,11 +134,18 @@ const GiftThumb = ({
 
 const statusLabel = (gift: Gift) => {
   if (gift.isClaimed) return "Sudah ditempah";
-  if (gift.isFunded) return "Fully funded";
+  if (gift.isFunded) return "Cukup dana";
   if (gift.pending > 0) return "Dalam proses";
-  if (gift.progress >= 70) return "Almost there";
-  return "Available";
+  if (gift.progress >= 70) return "Hampir cukup";
+  return "Tersedia";
 };
+
+const trackingStatusLabel = (value: string) =>
+  value === "confirmed"
+    ? "Disahkan"
+    : value === "cancelled"
+      ? "Dibatalkan"
+      : "Menunggu pengesahan";
 
 const normalizeRow = (row: RegistryRow): Gift => {
   const target = Math.max(0, Number(row.target_amount) || 0);
@@ -193,6 +215,33 @@ const GiftRegistry = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [reservation, setReservation] = useState<ReservationSuccess | null>(null);
+  const [tracking, setTracking] = useState<GiftTrackingRecord | null>(() => readGiftTracking());
+  const [trackingStatus, setTrackingStatus] = useState<GiftStatusRow | null>(null);
+  const [trackingLoading, setTrackingLoading] = useState(false);
+  const [trackingError, setTrackingError] = useState("");
+  const [trackingSaved, setTrackingSaved] = useState(false);
+
+  const loadTrackingStatus = async (code: string) => {
+    setTrackingLoading(true);
+    setTrackingError("");
+
+    const { data, error } = await supabase.rpc("get_gift_status", { p_code: code });
+
+    setTrackingLoading(false);
+
+    if (error) {
+      setTrackingError("Status belum dapat disemak.");
+      return;
+    }
+
+    const row = Array.isArray(data) ? (data[0] as GiftStatusRow | undefined) : null;
+    setTrackingStatus(row ?? null);
+  };
+
+  useEffect(() => {
+    if (!tracking) return;
+    void loadTrackingStatus(tracking.code);
+  }, [tracking]);
 
   useEffect(() => {
     let active = true;
@@ -286,6 +335,7 @@ const GiftRegistry = ({
     setSelectedId(null);
     setReservation(null);
     setSubmitError("");
+    setTrackingSaved(false);
   };
 
   useEffect(() => {
@@ -318,6 +368,7 @@ const GiftRegistry = ({
     setGiftMethod("cash");
     setSubmitError("");
     setReservation(null);
+    setTrackingSaved(false);
   };
 
   const applyPreset = (value: number | "full") => {
@@ -341,7 +392,8 @@ const GiftRegistry = ({
     setSubmitting(true);
     setSubmitError("");
 
-    const { error } = await supabase.from("gift_reservations").insert({
+    const trackingCode = createUuid();
+    const payload = {
       gift_item_id: selected.id,
       guest_name: guestName.trim() || "Tetamu",
       amount: safeAmount,
@@ -349,13 +401,41 @@ const GiftRegistry = ({
       payment_method: isSelfPurchase ? "N/A" : paymentMethod,
       gift_method: giftMethod,
       status: "pending",
+    };
+
+    let { error } = await supabase.from("gift_reservations").insert({
+      ...payload,
+      tracking_code: trackingCode,
     });
+
+    let trackingWasSaved = true;
+
+    // Older projects may not have run gift_tracking.sql yet.
+    if (error && /tracking_code/i.test(error.message)) {
+      trackingWasSaved = false;
+      const retry = await supabase.from("gift_reservations").insert(payload);
+      error = retry.error;
+    }
 
     if (error) {
       console.error("Failed to save gift reservation:", error.message);
       setSubmitError("Tempahan gagal dihantar. Sila cuba lagi.");
       setSubmitting(false);
       return;
+    }
+
+    if (trackingWasSaved) {
+      const record = saveGiftTracking({
+        code: trackingCode,
+        title: selected.title,
+        amount: safeAmount,
+        at: new Date().toISOString(),
+      });
+      setTracking(record);
+      setTrackingSaved(true);
+      void loadTrackingStatus(record.code);
+    } else {
+      setTrackingSaved(false);
     }
 
     setReservation({
@@ -398,16 +478,62 @@ const GiftRegistry = ({
     <div className="-mx-1 rounded-[24px] border border-white/70 bg-[#f9f7f1] p-3.5">
       <div className="text-center">
         <p className="font-mono text-[8px] uppercase tracking-[0.24em] text-[#a29a8a]">
-          Baggage claim · Gift registry
+          Tuntutan bagasi · Daftar hadiah
         </p>
         <h3 className="mt-1 font-display text-[1.7rem] leading-none text-slate-700">
-          Tagged with love
+          Ditandakan dengan kasih
         </h3>
         <p className="mt-1.5 font-serif text-[13px] italic text-slate-500">
-          Collect moments, not things
+          Kumpul kenangan, bukan barang
         </p>
         <div className="mx-auto mt-3 h-px w-12 bg-gradient-to-r from-transparent via-[#c9a86a]/70 to-transparent" />
       </div>
+
+      {tracking && (
+        <div className="mt-3 rounded-[16px] border border-[#dccfb8] bg-white/70 p-3 text-left">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="font-mono text-[7px] uppercase tracking-[0.14em] text-[#a8895e]">
+                Status tempahan anda
+              </p>
+              <p className="mt-1 truncate font-display text-sm text-slate-700">
+                {trackingStatus?.gift_title ?? tracking.title}
+              </p>
+              {trackingLoading ? (
+                <p className="mt-0.5 text-[11px] text-slate-400">Menyemak status…</p>
+              ) : trackingStatus ? (
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  {currency.format(Number(trackingStatus.amount) || 0)} ·{" "}
+                  <b className="text-slate-700">{trackingStatusLabel(trackingStatus.status)}</b>
+                </p>
+              ) : (
+                <p className="mt-0.5 text-[11px] text-slate-400">
+                  {trackingError || "Status belum tersedia."}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => tracking && void loadTrackingStatus(tracking.code)}
+              className="shrink-0 rounded-full border border-[#e4dccb] bg-white px-2.5 py-1.5 font-mono text-[6.5px] uppercase tracking-[0.08em] text-[#64728e]"
+            >
+              Semak
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              clearGiftTracking();
+              setTracking(null);
+              setTrackingStatus(null);
+              setTrackingError("");
+            }}
+            className="mt-2 font-mono text-[6px] uppercase tracking-[0.1em] text-slate-400 underline underline-offset-4"
+          >
+            Lupakan status ini
+          </button>
+        </div>
+      )}
 
       <div className="mt-3 flex items-center gap-2">
         <label className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-[#e4dccb] bg-white/70 px-3 py-2">
@@ -425,7 +551,7 @@ const GiftRegistry = ({
           className="shrink-0 rounded-full border border-[#e4dccb] bg-white/70 px-2 py-2 font-mono text-[7px] text-[#5c6982] outline-none"
           aria-label="Susun hadiah"
         >
-          <option value="popular">Popular</option>
+          <option value="popular">Paling popular</option>
           <option value="low">Harga rendah</option>
           <option value="high">Harga tinggi</option>
         </select>
@@ -559,14 +685,14 @@ const GiftRegistry = ({
                           <b className="font-semibold text-[#5c6982]">
                             {currency.format(gift.collected)}
                           </b>{" "}
-                          collected
+                          terkumpul
                         </span>
                         <span>
                           {gift.isClaimed
                             ? "Sudah ditempah"
                             : gift.isFunded
-                              ? "Goal reached"
-                              : `${currency.format(gift.remaining)} left`}
+                              ? "Sasaran tercapai"
+                              : `${currency.format(gift.remaining)} baki`}
                         </span>
                       </div>
 
@@ -575,8 +701,8 @@ const GiftRegistry = ({
                           {gift.pending > 0
                             ? "Sedang diproses"
                             : gift.giftMode === "reserve"
-                              ? `${gift.confirmed} / ${gift.quantity} reserved`
-                              : `${gift.reserved} guests`}
+                              ? `${gift.confirmed} / ${gift.quantity} ditempah`
+                              : `${gift.reserved} tetamu`}
                         </span>
                         <button
                           type="button"
@@ -587,7 +713,7 @@ const GiftRegistry = ({
                           {gift.isClaimed
                             ? "Sudah ditempah"
                             : gift.isFunded
-                              ? "Fully funded"
+                              ? "Cukup dana"
                               : gift.pending > 0
                                 ? "Dalam proses"
                                 : gift.giftMode === "cash"
@@ -766,6 +892,12 @@ const GiftRegistry = ({
                         </>
                       )}
 
+                      {trackingSaved && (
+                        <p className="mt-3 text-center font-mono text-[6px] uppercase tracking-[0.12em] text-slate-400">
+                          Status tempahan disimpan pada peranti ini
+                        </p>
+                      )}
+
                       <button
                         type="button"
                         onClick={closeModal}
@@ -824,12 +956,12 @@ const GiftRegistry = ({
                       </div>
                       <div className="mt-1 flex justify-between font-mono text-[6px] text-[#a29a8a]">
                         <span>
-                          {currency.format(selected.collected)} collected
+                          {currency.format(selected.collected)} terkumpul
                         </span>
                         <span>
                           {selected.isFunded
-                            ? "Goal reached"
-                            : `${currency.format(selected.remaining)} left`}
+                            ? "Sasaran tercapai"
+                            : `${currency.format(selected.remaining)} baki`}
                         </span>
                       </div>
 

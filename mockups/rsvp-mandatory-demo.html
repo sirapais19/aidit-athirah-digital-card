@@ -1,0 +1,1953 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Demo interaktif — 10 cara wajibkan RSVP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@400;500;600&family=Playfair+Display:wght@400;500;600&family=Source+Code+Pro:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        padding: 30px 18px 60px;
+        background:
+          radial-gradient(circle at 10% 0%, #f6f8fc, transparent 40%),
+          radial-gradient(circle at 90% 6%, rgba(114, 128, 156, 0.16), transparent 34%),
+          linear-gradient(180deg, #eef0f4, #f7f3ed);
+        font-family: "Montserrat", sans-serif;
+        color: #334155;
+      }
+
+      /* ---------------- header ---------------- */
+      .head { max-width: 900px; margin: 0 auto 26px; text-align: center; }
+      .head .eyebrow {
+        margin: 0;
+        font-family: "Source Code Pro", monospace;
+        font-size: 10px;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: #8b95ab;
+      }
+      .head h1 {
+        margin: 10px 0 8px;
+        font-family: "Playfair Display", serif;
+        font-weight: 500;
+        font-size: 30px;
+        color: #44506b;
+      }
+      .head p {
+        margin: 0 auto;
+        max-width: 660px;
+        font-family: "Cormorant Garamond", serif;
+        font-size: 17px;
+        line-height: 1.5;
+        color: #6d7689;
+      }
+      .head a {
+        color: #72809c;
+        font-family: "Montserrat", sans-serif;
+        font-size: 11px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      /* ---------------- layout ---------------- */
+      .demo {
+        display: grid;
+        grid-template-columns: 400px minmax(300px, 360px);
+        justify-content: center;
+        gap: 34px;
+        max-width: 860px;
+        margin: 0 auto;
+        align-items: start;
+      }
+      @media (max-width: 820px) {
+        .demo { grid-template-columns: minmax(0, 380px); }
+      }
+
+      .left { min-width: 0; }
+
+      /* ---------------- tabs ---------------- */
+      .tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 14px;
+      }
+      .tab {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        border: 1px solid #dfe5f1;
+        background: rgba(255, 255, 255, 0.66);
+        border-radius: 10px;
+        padding: 7px 8px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 9.5px;
+        color: #64728e;
+        text-align: left;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      .tab:hover { background: #fff; border-color: #c7d0e4; }
+      .tab .n {
+        flex: 0 0 20px;
+        height: 20px;
+        border-radius: 6px;
+        background: #e8ecf4;
+        color: #6d7a94;
+        font-family: "Source Code Pro", monospace;
+        font-size: 8px;
+        display: grid;
+        place-items: center;
+      }
+      .tab.on {
+        background: #72809c;
+        border-color: #72809c;
+        color: #fff;
+      }
+      .tab.on .n { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+      /* ---------------- phone ---------------- */
+      .phone {
+        padding: 10px;
+        border-radius: 42px;
+        background: linear-gradient(180deg, #d3dae8, #b9c4da);
+        box-shadow: 0 24px 50px rgba(55, 66, 92, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      }
+      .screen {
+        position: relative;
+        height: 660px;
+        border-radius: 32px;
+        background: radial-gradient(circle at 18% 0%, #f7f8fc, #e9edf4 55%, #e4e9f3);
+        overflow: hidden;
+        color: #44506b;
+        font-size: 12px;
+      }
+
+      .reset-row { display: flex; justify-content: center; margin-top: 12px; }
+      .reset-btn {
+        border: 1px solid #dfe5f1;
+        background: rgba(255, 255, 255, 0.7);
+        color: #64728e;
+        border-radius: 999px;
+        padding: 8px 16px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 10.5px;
+        cursor: pointer;
+      }
+      .reset-btn:hover { background: #fff; }
+
+      /* ---------------- guide ---------------- */
+      .guide {
+        border: 1px solid #dfe5f1;
+        background: rgba(255, 255, 255, 0.72);
+        border-radius: 20px;
+        padding: 18px 18px 16px;
+        box-shadow: 0 14px 34px rgba(80, 88, 110, 0.08);
+      }
+      .g-num {
+        display: inline-grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: #72809c;
+        color: #f9f7f1;
+        font-family: "Source Code Pro", monospace;
+        font-size: 13px;
+      }
+      .g-tag {
+        margin: 10px 0 0;
+        font-family: "Source Code Pro", monospace;
+        font-size: 8px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #a8895e;
+      }
+      .guide h2 {
+        margin: 4px 0 0;
+        font-family: "Playfair Display", serif;
+        font-weight: 500;
+        font-size: 20px;
+        line-height: 1.2;
+        color: #44506b;
+      }
+      .g-desc {
+        margin: 8px 0 0;
+        font-family: "Cormorant Garamond", serif;
+        font-size: 15px;
+        line-height: 1.5;
+        color: #6d7689;
+      }
+      .g-label {
+        margin: 16px 0 6px;
+        font-family: "Source Code Pro", monospace;
+        font-size: 8px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8b95ab;
+      }
+      .guide ol { margin: 0; padding-left: 18px; }
+      .guide li {
+        margin: 0 0 7px;
+        font-size: 11.5px;
+        line-height: 1.45;
+        color: #5f6c88;
+      }
+      .g-status {
+        margin-top: 14px;
+        border-radius: 10px;
+        border: 1px solid #f0dcc0;
+        background: #fdf3e7;
+        color: #9a6b33;
+        font-family: "Source Code Pro", monospace;
+        font-size: 8px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 7px 10px;
+      }
+      .g-status.ok { border-color: #cfe6d8; background: #eef6f0; color: #3f7d58; }
+      .g-note {
+        margin: 12px 0 0;
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 12.5px;
+        color: #8b95ab;
+      }
+
+      /* =========================================================
+         SCREEN INTERNALS
+         ========================================================= */
+      .scroll {
+        position: absolute;
+        inset: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-bottom: 24px;
+      }
+      .scroll.has-sticky { padding-bottom: 96px; }
+
+      .s-appbar {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px 10px;
+      }
+      .s-mono {
+        margin: 0;
+        font-family: "Source Code Pro", monospace;
+        font-size: 7.5px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #94a3b8;
+      }
+      .s-mono.gold { color: #a8895e; }
+      .s-brand {
+        margin: 3px 0 0;
+        font-family: "Playfair Display", serif;
+        font-size: 16px;
+        line-height: 1;
+        color: #4b566e;
+      }
+      .s-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid #72809c;
+        background: #72809c;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        cursor: pointer;
+        transition: transform 0.15s;
+      }
+      .s-icon:hover { transform: scale(1.06); }
+      .s-icon.soft { background: #fff; border-color: #dfe5f1; color: #72809c; }
+
+      .s-pad { padding: 0 16px; }
+
+      .s-h {
+        margin: 3px 0 0;
+        font-family: "Playfair Display", serif;
+        font-weight: 500;
+        font-size: 20px;
+        line-height: 1.15;
+        color: #44506b;
+      }
+      .s-p {
+        margin: 5px 0 0;
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 14px;
+        line-height: 1.4;
+        color: #6d7689;
+      }
+      .s-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 12px;
+        box-shadow: 0 8px 20px rgba(80, 88, 110, 0.06);
+      }
+      .s-card + .s-card { margin-top: 9px; }
+      .s-card.cream { background: #f9f7f1; border-color: #e4dccb; }
+      .s-dash { border-top: 1px dashed #e2e8f0; margin: 10px 0; }
+      .s-dash.gold { border-color: #e4dccb; }
+
+      .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .s-title { margin: 0; font-family: "Playfair Display", serif; font-size: 14px; color: #44506b; }
+      .s-sub { margin: 2px 0 0; font-size: 10.5px; color: #94a3b8; }
+
+      .sbtn {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border: 0;
+        border-radius: 999px;
+        background: #72809c;
+        color: #fff;
+        padding: 12px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.15s, transform 0.12s;
+      }
+      .sbtn:hover { background: #64728e; }
+      .sbtn:active { transform: scale(0.985); }
+      .sbtn[disabled] { background: #c7d0e4; color: #f4f6fb; cursor: not-allowed; }
+      .sbtn.small { width: auto; padding: 9px 13px; font-size: 10px; }
+      .sbtn.line {
+        background: transparent;
+        color: #64728e;
+        border: 1px solid #d7dbea;
+      }
+      .sbtn.line:hover { background: #f4f6fb; }
+
+      .field { display: block; margin-top: 9px; }
+      .field > span {
+        display: block;
+        font-family: "Source Code Pro", monospace;
+        font-size: 7px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9a9182;
+        margin-bottom: 4px;
+      }
+      .input {
+        width: 100%;
+        border: 1px solid #e4dccb;
+        border-radius: 9px;
+        background: #fff;
+        padding: 9px 10px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 12px;
+        color: #44506b;
+        outline: none;
+      }
+      .input:focus { border-color: #72809c; }
+      textarea.input { resize: none; }
+
+      .pickrow { display: flex; gap: 6px; }
+      .pick {
+        flex: 1;
+        border: 1px solid #e4dccb;
+        background: #fff;
+        color: #6d7689;
+        border-radius: 9px;
+        padding: 8px 4px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 10.5px;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      .pick.on { background: #72809c; border-color: #72809c; color: #fff; }
+
+      .stepper { display: flex; align-items: center; gap: 7px; }
+      .stepper button {
+        width: 34px;
+        height: 34px;
+        flex: 0 0 34px;
+        border-radius: 9px;
+        border: 1px solid #e4dccb;
+        background: #fff;
+        color: #72809c;
+        font-size: 16px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .stepper button:hover { background: #f4f6fb; }
+      .stepper b {
+        flex: 1;
+        text-align: center;
+        background: #fff;
+        border: 1px solid #e4dccb;
+        border-radius: 9px;
+        padding: 8px;
+        font-weight: 500;
+        font-size: 12px;
+      }
+
+      .summary { background: #f9f7f1; border: 1px solid #e4dccb; border-radius: 11px; padding: 3px 10px; margin-top: 10px; }
+      .srow {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 5px 0;
+        font-size: 10.5px;
+      }
+      .srow + .srow { border-top: 1px dashed #e9e3d5; }
+      .srow span {
+        font-family: "Source Code Pro", monospace;
+        font-size: 6.5px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #a29a8a;
+        padding-top: 2px;
+      }
+      .srow b { font-weight: 500; color: #4b566e; text-align: right; }
+
+      .err {
+        margin: 9px 0 0;
+        border-radius: 9px;
+        background: #fdf0ef;
+        border: 1px solid #f2d5d2;
+        color: #a8504a;
+        font-size: 10px;
+        padding: 7px 9px;
+      }
+      .tiny {
+        margin: 9px 0 0;
+        text-align: center;
+        font-family: "Source Code Pro", monospace;
+        font-size: 6.5px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #b0a792;
+        line-height: 1.6;
+      }
+
+      /* ---------------- cover ---------------- */
+      .cover {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 22px;
+      }
+      .cover-card {
+        width: 100%;
+        max-width: 280px;
+        border-radius: 26px;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        background: #f9f7f1;
+        padding: 12px;
+        box-shadow: 0 22px 50px rgba(80, 88, 110, 0.2);
+      }
+      .cover-inner {
+        border-radius: 20px;
+        background: #72809c;
+        color: #fff;
+        text-align: center;
+        padding: 22px 18px;
+      }
+      .cover-top {
+        margin: 0;
+        border-radius: 8px 8px 0 0;
+        background: rgba(255, 255, 255, 0.14);
+        padding: 6px;
+        font-family: "Source Code Pro", monospace;
+        font-size: 8px;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.8);
+      }
+      .cover-script {
+        margin: 22px 0 0;
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 17px;
+        color: rgba(255, 255, 255, 0.82);
+      }
+      .cover-inner h1 {
+        margin: 2px 0 0;
+        font-family: "Playfair Display", serif;
+        font-weight: 500;
+        font-size: 26px;
+        letter-spacing: 0.06em;
+      }
+      .cover-ring {
+        margin: 20px auto;
+        width: 92px;
+        height: 92px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        display: grid;
+        place-items: center;
+        font-size: 30px;
+        color: #e8cd98;
+      }
+      .cover-name { margin: 0; font-size: 10px; letter-spacing: 0.24em; color: rgba(255, 255, 255, 0.9); }
+      .cover-amp { margin: 2px 0; font-family: "Cormorant Garamond", serif; font-style: italic; color: rgba(255, 255, 255, 0.7); }
+      .cover-date { margin: 10px 0 0; font-family: "Source Code Pro", monospace; font-size: 11px; color: rgba(255, 255, 255, 0.82); }
+      .cover-guest {
+        margin: 18px 0 12px;
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 16px;
+        color: #6d7689;
+        text-align: center;
+      }
+      .cover .sbtn { max-width: 240px; }
+      .cover-toast {
+        margin: 12px 0 0;
+        border-radius: 10px;
+        background: #eef6f0;
+        border: 1px solid #cfe6d8;
+        color: #3f7d58;
+        font-size: 11px;
+        padding: 7px 12px;
+        text-align: center;
+      }
+
+      /* ---------------- gate / overlay ---------------- */
+      .ghost-layer {
+        position: absolute;
+        inset: 0;
+        padding: 70px 22px 0;
+        filter: blur(2.5px);
+        opacity: 0.5;
+      }
+      .scrim { position: absolute; inset: 0; background: rgba(30, 40, 58, 0.44); }
+      .gate-wrap {
+        position: absolute;
+        inset: 0;
+        overflow-y: auto;
+        padding: 58px 12px 16px;
+      }
+      .modal-card {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 330px;
+        margin: 0 auto;
+        background: #f9f7f1;
+        border: 1px solid #e4dccb;
+        border-radius: 20px;
+        padding: 15px;
+        box-shadow: 0 24px 50px rgba(18, 24, 38, 0.34);
+      }
+
+      /* ---------------- dashboard ---------------- */
+      .status-ok {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-color: #cfe6d8;
+        background: #f1f8f3;
+        margin-bottom: 9px;
+      }
+      .status-ok .ok-icon {
+        flex: 0 0 34px;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #e0f0e6;
+        color: #3f7d58;
+        display: grid;
+        place-items: center;
+        font-size: 15px;
+      }
+
+      .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+      .d-card {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        min-height: 78px;
+        border: 1px solid #e2e8f0;
+        background: #fff;
+        border-radius: 14px;
+        padding: 10px;
+        text-align: left;
+        cursor: pointer;
+        font-family: "Montserrat", sans-serif;
+        transition: transform 0.15s, border-color 0.15s;
+      }
+      .d-card:hover { transform: translateY(-1px); border-color: #c7d0e4; }
+      .d-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #72809c;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+      }
+      .d-title {
+        margin: 0;
+        font-family: "Playfair Display", serif;
+        font-size: 14px;
+        color: #44506b;
+        line-height: 1.1;
+      }
+      .d-sub { margin: 0; font-size: 9.5px; color: #94a3b8; }
+
+      .locked .veil {
+        position: absolute;
+        inset: 0;
+        background: rgba(249, 247, 241, 0.62);
+        backdrop-filter: blur(1.5px);
+        display: grid;
+        place-items: center;
+        font-size: 14px;
+        color: #72809c;
+      }
+      .locked .veil svg { width: 16px; height: 16px; }
+      .banner svg { flex: 0 0 auto; width: 13px; height: 13px; }
+
+      /* progress */
+      .progress .bar { height: 6px; border-radius: 999px; background: #e4e9f3; overflow: hidden; margin-top: 7px; }
+      .progress .bar > i { display: block; height: 100%; border-radius: 999px; background: #c9a86a; transition: width 0.3s; }
+      .progress .count { font-family: "Source Code Pro", monospace; font-size: 10px; color: #64728e; }
+
+      .read-card {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        gap: 9px;
+        border: 1px solid #e2e8f0;
+        background: #fff;
+        border-radius: 13px;
+        padding: 10px;
+        margin-top: 8px;
+        text-align: left;
+        cursor: pointer;
+        font-family: "Montserrat", sans-serif;
+        transition: border-color 0.15s, background 0.15s;
+      }
+      .read-card:hover { border-color: #c7d0e4; }
+      .read-card.done { border-color: #cfe6d8; background: #f6fbf8; }
+      .read-icon {
+        flex: 0 0 30px;
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: #eef1f7;
+        color: #64728e;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+      }
+      .read-card.done .read-icon { background: #e0f0e6; color: #3f7d58; }
+      .read-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+      .read-body .s-title { font-size: 13px; }
+      .read-body .s-sub { font-size: 9.5px; margin: 0; }
+      .dot {
+        flex: 0 0 20px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 1px solid #dfe5f1;
+        background: #fff;
+        color: #cbd5e1;
+        display: grid;
+        place-items: center;
+        font-size: 9px;
+      }
+      .dot.done { background: #e8f2ec; border-color: #bfe0cb; color: #3f8d5e; }
+
+      /* sticky */
+      .sticky {
+        position: absolute;
+        z-index: 8;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-radius: 16px;
+        border: 1px solid #e4dccb;
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: 0 12px 30px rgba(80, 88, 110, 0.18);
+        padding: 10px 12px;
+        backdrop-filter: blur(6px);
+      }
+      .dots { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+      .dots i { width: 7px; height: 7px; border-radius: 999px; background: #dfe5f1; }
+      .dots i.done { background: #c9a86a; }
+
+      /* banner */
+      .banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        border-radius: 12px;
+        padding: 9px 11px;
+        font-size: 10.5px;
+        line-height: 1.35;
+        margin-bottom: 9px;
+      }
+      .banner.info { background: #eef1f7; border: 1px solid #d7dbea; color: #64728e; }
+      .banner.warn { background: #fdf3e7; border: 1px solid #f0dcc0; color: #9a6b33; }
+      .banner.ok { background: #eef6f0; border: 1px solid #cfe6d8; color: #3f7d58; }
+      .banner b { font-weight: 600; }
+      .banner button {
+        border: 0;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.75);
+        color: inherit;
+        font-family: "Montserrat", sans-serif;
+        font-size: 8.5px;
+        padding: 5px 8px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      /* ticket */
+      .ticket {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr 80px;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        background: #fff;
+        overflow: hidden;
+        box-shadow: 0 10px 24px rgba(80, 88, 110, 0.09);
+      }
+      .t-main { padding: 12px; }
+      .t-route { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; }
+      .t-code { margin: 0; font-family: "Playfair Display", serif; font-size: 24px; line-height: 1; color: #44506b; }
+      .t-gate { margin: 1px 0 0; font-size: 8.5px; color: #94a3b8; }
+      .t-plane { color: #72809c; font-size: 14px; }
+      .t-row { display: flex; justify-content: space-between; gap: 8px; }
+      .t-val { margin: 1px 0 0; font-size: 11px; color: #44506b; }
+      .t-stub {
+        border-left: 1px dashed #dfe5f1;
+        background: #f4efe4;
+        padding: 10px 7px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+      .t-flight { margin: 0; font-family: "Source Code Pro", monospace; font-size: 9px; color: #5b6884; }
+      .barcode { display: flex; align-items: flex-end; justify-content: center; gap: 1.5px; height: 26px; margin-top: 4px; }
+      .barcode i { display: block; width: 1.5px; background: rgba(111, 124, 147, 0.65); border-radius: 1px; }
+      .stamp {
+        position: absolute;
+        left: 24%;
+        top: 76px;
+        transform: rotate(-7deg);
+        border: 1.5px solid rgba(178, 74, 74, 0.7);
+        color: rgba(178, 74, 74, 0.85);
+        font-family: "Source Code Pro", monospace;
+        font-size: 7.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 3px 7px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.6);
+      }
+      .stamp.ok { border-color: rgba(63, 125, 88, 0.7); color: rgba(63, 125, 88, 0.95); background: rgba(240, 250, 244, 0.8); }
+
+      /* ---------------- tour ---------------- */
+      .tour-bg { position: absolute; inset: 0; }
+      .tour-block {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        border: 1px solid #e2e8f0;
+        background: #fff;
+        border-radius: 14px;
+        padding: 11px;
+        box-shadow: 0 8px 20px rgba(80, 88, 110, 0.06);
+      }
+      .spot {
+        position: absolute;
+        z-index: 4;
+        left: 8px;
+        right: 8px;
+        border-radius: 18px;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 0 0 9999px rgba(25, 34, 50, 0.72);
+        transition: top 0.3s ease, height 0.3s ease;
+        pointer-events: none;
+      }
+      .tour-card {
+        position: absolute;
+        z-index: 6;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        background: #f9f7f1;
+        border: 1px solid #e4dccb;
+        border-radius: 18px;
+        padding: 14px;
+        box-shadow: 0 20px 44px rgba(20, 28, 40, 0.34);
+      }
+      .tour-dots { display: flex; gap: 4px; }
+      .tour-dots i { width: 6px; height: 6px; border-radius: 999px; background: #d9d0be; }
+      .tour-dots i.on { width: 16px; background: #c9a86a; }
+      .tour-actions { display: flex; gap: 7px; margin-top: 11px; }
+      .tour-actions .sbtn { flex: 1; }
+      .tour-actions .sbtn.line { flex: 0 0 34%; }
+
+      /* ---------------- success ---------------- */
+      .success-card { text-align: center; padding: 22px 16px; margin-top: 8px; }
+      .success-card .ok-icon {
+        width: 54px;
+        height: 54px;
+        margin: 0 auto;
+        border-radius: 50%;
+        background: #eef6f0;
+        border: 1px solid #cfe6d8;
+        color: #3f7d58;
+        display: grid;
+        place-items: center;
+        font-size: 24px;
+      }
+      .success-card .summary { text-align: left; margin-top: 14px; }
+      .success-card .sbtn { margin-top: 14px; }
+
+      /* ---------------- toast ---------------- */
+      .toast {
+        position: absolute;
+        z-index: 30;
+        left: 14px;
+        right: 14px;
+        top: 12px;
+        border-radius: 12px;
+        background: rgba(68, 80, 107, 0.96);
+        color: #fff;
+        font-size: 10.5px;
+        line-height: 1.4;
+        padding: 9px 12px;
+        text-align: center;
+        box-shadow: 0 10px 26px rgba(20, 28, 40, 0.28);
+        animation: toast-in 0.2s ease;
+      }
+      @keyframes toast-in {
+        from { opacity: 0; transform: translateY(-6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .fade { animation: fade 0.25s ease; }
+      @keyframes fade {
+        from { opacity: 0.2; }
+        to { opacity: 1; }
+      }
+    </style>
+  </head>
+
+  <body>
+    <header class="head">
+      <p class="eyebrow">Demo interaktif · klik satu-satu</p>
+      <h1>10 cara wajibkan RSVP — cuba sendiri</h1>
+      <p>
+        Pilih design di atas, tekan <b>Buka jemputan</b>, dan ikut langkah dalam panel kanan.
+        Setiap design tunjuk <b>bila gate RSVP muncul</b> dan <b>apa jadi selepas hantar</b>.
+      </p>
+      <p style="margin-top: 8px;">
+        <a href="rsvp-mandatory-10-ways.html">← Lihat versi mockup statik (10 design sekali)</a>
+      </p>
+    </header>
+
+    <main class="demo">
+      <div class="left">
+        <nav class="tabs" id="tabs" aria-label="Pilih design"></nav>
+
+        <div class="phone">
+          <div class="screen" id="screen" aria-live="polite"></div>
+        </div>
+
+        <div class="reset-row">
+          <button class="reset-btn" id="reset" type="button">↻ Mula semula design ini</button>
+        </div>
+      </div>
+
+      <aside class="guide" id="guide"></aside>
+    </main>
+
+    <script>
+      /* =========================================================
+         data
+         ========================================================= */
+      const DESIGNS = [
+        { n: 1, short: "Gate + ringkasan", tag: "Paling jelas", title: "Gate + ringkasan majlis",
+          desc: "Selepas tekan Buka, skrin check-in penuh terus keluar. Ringkasan tarikh, masa dan venue ada di atas borang, jadi tetamu baca dan setuju dalam skrin yang sama.",
+          steps: [
+            "Tekan <b>Buka jemputan</b>. Skrin check-in terus muncul — tiada butang X.",
+            "Isi nama, pilih <b>Hadir</b>, tekan <b>Hantar RSVP</b>.",
+            "Selepas hantar, tekan <b>Masuk ke jemputan</b> untuk lihat dashboard.",
+          ] },
+        { n: 2, short: "Scroll-to-unlock", tag: "Paling adil", title: "Scroll-to-unlock",
+          desc: "Butang RSVP tak hidup sampai 4 bahagian penting dilawati. Tetamu wajib baca dulu, baru boleh sahkan.",
+          steps: [
+            "Tekan <b>Buka jemputan</b>.",
+            "Tekan setiap kad bacaan (4) sampai semua bertanda ✓.",
+            "Butang di bawah baru hidup. Tekan <b>Hantar RSVP</b>.",
+          ] },
+        { n: 3, short: "Dua langkah", tag: "Paling natural", title: "Dua langkah: terima → sahkan",
+          desc: "Langkah 1 ialah kad jemputan penuh. Komitmen baru diminta di langkah 2, selepas tetamu tahu majlis apa yang dia terima.",
+          steps: [
+            "Tekan <b>Buka jemputan</b>.",
+            "Baca kad jemputan, tekan <b>Terima Jemputan</b>.",
+            "Sahkan kehadiran di langkah 2 — tiada butang skip.",
+          ] },
+        { n: 4, short: "Gate berlengah", tag: "Tak mengganggu", title: "Gate berlengah (timer)",
+          desc: "Dashboard terbuka tanpa halangan. Selepas beberapa saat, gate RSVP muncul automatik. Untuk demo, timer 8 saat.",
+          steps: [
+            "Tekan <b>Buka jemputan</b>.",
+            "Baca dashboard — ada countdown 8 saat.",
+            "Gate muncul sendiri. Atau tekan <b>Pecutkan</b>.",
+          ] },
+        { n: 5, short: "Kunci section", tag: "Wajib tapi beradab", title: "Kunci section lain",
+          desc: "Kad jemputan dan venue kekal terbuka. Hanya section tambahan (Gift, Photos, Journey, Wishes) dikunci sampai RSVP dihantar.",
+          steps: [
+            "Tekan <b>Buka jemputan</b>.",
+            "Tekan mana-mana kad berkunci (Gift / Photos).",
+            "Gate RSVP muncul. Hantar → semua bahagian terbuka.",
+          ] },
+        { n: 6, short: "Hujung jemputan", tag: "Paling organik", title: "RSVP di hujung kad jemputan",
+          desc: "RSVP bukan popup. Ia bahagian terakhir kad jemputan — tetamu baca sampai bawah, borang wajib terus ada di situ.",
+          steps: [
+            "Tekan <b>Buka jemputan</b>.",
+            "Scroll kad jemputan ke bawah.",
+            "Isi borang di hujung dan tekan <b>Hantar RSVP</b>.",
+          ] },
+        { n: 7, short: "Exit gate", tag: "Kuat di hujung", title: "Exit gate",
+          desc: "Tetamu bebas baca semua. Gate hanya muncul bila dia cuba tutup jemputan — masa itu dia dah tahu semua detail.",
+          steps: [
+            "Tekan <b>Buka jemputan</b>.",
+            "Baca apa-apa bahagian dengan bebas.",
+            "Tekan <b>✕</b> di kanan atas. Gate “Sebelum pulang” muncul.",
+            "Hantar RSVP untuk tutup jemputan.",
+          ] },
+        { n: 8, short: "Boarding pass", tag: "Ikut tema", title: "Boarding pass “not checked-in”",
+          desc: "Tiket boarding pass jadi status hidup. Selagi RSVP belum dihantar, tiket tunjuk NOT CHECKED-IN. Boleh baca semua, tapi tiket tak lengkap.",
+          steps: [
+            "Tekan <b>Buka jemputan</b>.",
+            "Lihat tiket — status NOT CHECKED-IN.",
+            "Tekan <b>Check-in sekarang</b>, hantar RSVP.",
+            "Tiket bertukar jadi CHECKED-IN.",
+          ] },
+        { n: 9, short: "Tour wajib", tag: "Onboarding", title: "Tour wajib berakhir RSVP",
+          desc: "Tour bawa tetamu melawat jemputan, venue dan dress code dahulu. Langkah terakhir minta RSVP dan tak boleh di-skip.",
+          steps: [
+            "Tekan <b>Buka jemputan</b>.",
+            "Tour mula di langkah 1/4 — tekan <b>Seterusnya</b>.",
+            "Di langkah 4, tekan <b>Sahkan sekarang</b> (tiada Skip).",
+          ] },
+        { n: 10, short: "Hybrid", tag: "Paling seimbang", title: "Hybrid: baca → sahkan → buka",
+          desc: "Ada progress “dibaca”. Bila 3 bahagian penting selesai, bar bawah bertukar jadi Hantar RSVP; section lain kekal berkunci sampai dihantar.",
+          steps: [
+            "Tekan <b>Buka jemputan</b>.",
+            "Baca 3 kad: jemputan, tarikh, venue.",
+            "Bar bawah bertukar jadi <b>Hantar RSVP</b>. Tekan.",
+            "Hantar → section berkunci terbuka.",
+          ] },
+      ];
+
+      const READ_TARGETS = {
+        2: [
+          ["invite", "✉", "Kad jemputan", "Aidit & Athirah · jemputan penuh"],
+          ["date", "▤", "Tarikh & masa", "Khamis, 24 Dis 2026 · 12.30 PM"],
+          ["venue", "⌖", "Venue & peta", "Moara Hall, Kota Bharu"],
+          ["timeline", "≡", "Timeline majlis", "Ketibaan, makan beradab, dsb."],
+        ],
+        10: [
+          ["invite", "✉", "Kad jemputan", "Aidit & Athirah · 24 Dis 2026"],
+          ["date", "▤", "Tarikh & masa", "12.30 PM – 4.00 PM"],
+          ["venue", "⌖", "Venue & peta", "Moara Hall, Kota Bharu"],
+        ],
+      };
+
+      const TOUR = [
+        { top: 58, h: 96, title: "Kad jemputan", desc: "Lihat butiran majlis: tarikh, masa dan pasangan pengantin." },
+        { top: 150, h: 84, title: "Venue & peta", desc: "Tekan kad Venue untuk buka Google Maps atau Waze." },
+        { top: 230, h: 84, title: "Dress code", desc: "Lihat panduan pakaian untuk tetamu." },
+        { top: 310, h: 104, title: "Sahkan kehadiran", desc: "Langkah terakhir. Isi nama dan pilih kehadiran untuk buka semua bahagian." },
+      ];
+
+      /* =========================================================
+         state + helpers
+         ========================================================= */
+      const screen = document.getElementById("screen");
+      const tabs = document.getElementById("tabs");
+      const guide = document.getElementById("guide");
+      let S = null;
+      let timerId = null;
+      let toastTimer = null;
+
+      const esc = (value) =>
+        String(value == null ? "" : value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+
+      const pad = (n) => String(n).padStart(2, "0");
+
+      const lockSvg = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="10" width="16" height="11" rx="2"></rect>
+          <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+        </svg>`;
+
+      function fresh(design) {
+        clearInterval(timerId);
+        timerId = null;
+        clearTimeout(toastTimer);
+        S = {
+          design,
+          stage: "cover",
+          name: "",
+          attendance: "",
+          pax: 1,
+          wishes: "",
+          read: { invite: false, date: false, venue: false, timeline: false },
+          checkedIn: false,
+          unlocked: false,
+          tourStep: 0,
+          timerLeft: 8,
+          toast: "",
+          error: "",
+        };
+        render();
+      }
+
+      function readStatus() {
+        const targets = (READ_TARGETS[S.design] || []).map(([id]) => id);
+        const done = targets.filter((id) => S.read[id]).length;
+        return { targets, done, total: targets.length, complete: targets.length > 0 && done === targets.length };
+      }
+
+      function showToast(message) {
+        S.toast = message;
+        render(true);
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          S.toast = "";
+          render(true);
+        }, 2400);
+      }
+
+      function renderKeepScroll() {
+        render(true);
+      }
+
+      function render(keepScroll) {
+        const scrollEl = screen.querySelector(".scroll");
+        const y = keepScroll && scrollEl ? scrollEl.scrollTop : 0;
+        screen.innerHTML = renderStage();
+        const nextScroll = screen.querySelector(".scroll");
+        if (nextScroll) nextScroll.scrollTop = y;
+        renderTabs();
+        renderGuide();
+      }
+
+      function renderTabs() {
+        tabs.innerHTML = DESIGNS.map(
+          (d) => `
+          <button type="button" class="tab ${S.design === d.n ? "on" : ""}" data-design="${d.n}">
+            <span class="n">${pad(d.n)}</span>
+            <span>${d.short}</span>
+          </button>`,
+        ).join("");
+      }
+
+      function renderGuide() {
+        const d = DESIGNS.find((item) => item.n === S.design);
+        guide.innerHTML = `
+          <div class="g-num">${pad(d.n)}</div>
+          <p class="g-tag">${d.tag}</p>
+          <h2>${d.title}</h2>
+          <p class="g-desc">${d.desc}</p>
+          <p class="g-label">Cuba langkah ini</p>
+          <ol>${d.steps.map((step) => `<li>${step}</li>`).join("")}</ol>
+          <div class="g-status ${S.checkedIn ? "ok" : ""}">
+            ${S.checkedIn ? "✓ RSVP diterima" : "● Belum check-in"}
+          </div>
+          <p class="g-note">Simulasi sahaja — tiada data dihantar ke Supabase.</p>
+        `;
+      }
+
+      /* =========================================================
+         shared UI chunks
+         ========================================================= */
+      const appbar = (opts = {}) => `
+        <div class="s-appbar">
+          <div>
+            <p class="s-mono">8:36 / WA Business</p>
+            <p class="s-brand">Wedding Pass</p>
+          </div>
+          ${
+            opts.close
+              ? `<button type="button" class="s-icon" data-action="close-cover" aria-label="Cuba tutup">✕</button>`
+              : `<button type="button" class="s-icon soft" data-action="noop" aria-label="RSVP">✈</button>`
+          }
+        </div>
+      `;
+
+      const summary = () => `
+        <div class="summary">
+          <div class="srow"><span>Tarikh</span><b>Khamis, 24 Dis 2026</b></div>
+          <div class="srow"><span>Masa</span><b>12.30 tengah hari</b></div>
+          <div class="srow"><span>Tempat</span><b>Moara Hall, Kota Bharu</b></div>
+        </div>
+      `;
+
+      const rsvpFields = () => `
+        <label class="field">
+          <span>Nama</span>
+          <input class="input" data-input="name" value="${esc(S.name)}" placeholder="Nama anda / keluarga" autocomplete="off" />
+        </label>
+
+        <div class="field">
+          <span>Kehadiran</span>
+          <div class="pickrow">
+            <button type="button" class="pick ${S.attendance === "Hadir" ? "on" : ""}" data-action="attendance" data-value="Hadir">Hadir</button>
+            <button type="button" class="pick ${S.attendance === "Tidak hadir" ? "on" : ""}" data-action="attendance" data-value="Tidak hadir">Tidak hadir</button>
+          </div>
+        </div>
+
+        ${
+          S.attendance === "Tidak hadir"
+            ? ""
+            : `<div class="field">
+                <span>Bilangan tetamu</span>
+                <div class="stepper">
+                  <button type="button" data-action="pax-minus">−</button>
+                  <b>${S.pax}</b>
+                  <button type="button" data-action="pax-plus">+</button>
+                </div>
+              </div>`
+        }
+
+        <label class="field">
+          <span>Ucapan &amp; doa <span style="text-transform: none; letter-spacing: 0; color: #b0a792;">(pilihan)</span></span>
+          <textarea class="input" rows="2" data-input="wishes" placeholder="Tinggalkan ucapan...">${esc(S.wishes)}</textarea>
+        </label>
+      `;
+
+      const submitButton = () => `
+        <button type="button" class="sbtn" data-action="submit-rsvp" style="margin-top: 11px;">
+          Hantar RSVP
+        </button>
+      `;
+
+      const toastHtml = () => (S.toast ? `<div class="toast">${esc(S.toast)}</div>` : "");
+
+      const statusCard = () => {
+        if (!S.checkedIn) return "";
+        const paxLine = S.attendance === "Tidak hadir" ? "Tidak hadir" : `${S.attendance} · ${S.pax} tetamu`;
+        return `
+          <div class="s-card status-ok">
+            <span class="ok-icon">✓</span>
+            <div>
+              <p class="s-title">Check-in selesai</p>
+              <p class="s-sub">${esc(S.name || "Tetamu")} · ${paxLine}</p>
+            </div>
+          </div>
+        `;
+      };
+
+      const CARD_ITEMS = [
+        { id: "calendar", icon: "▤", title: "Calendar", sub: "Save the date" },
+        { id: "venue", icon: "⌖", title: "Venue", sub: "Maps & Waze" },
+        { id: "rsvp", icon: "✈", title: "RSVP", sub: "Confirm seats" },
+        { id: "gift", icon: "♡", title: "Gift", sub: "Group gift" },
+        { id: "photos", icon: "▣", title: "Photos", sub: "Scan & share" },
+        { id: "journey", icon: "➜", title: "Journey", sub: "From hello" },
+      ];
+
+      const cardGrid = (locked = []) => `
+        <div class="card-grid">
+          ${CARD_ITEMS.map((item) => {
+            const isLocked = locked.includes(item.id);
+            return `
+              <button type="button" class="d-card ${isLocked ? "locked" : ""}" data-action="card" data-card="${item.id}">
+                <span class="d-icon">${item.icon}</span>
+                <span class="d-title">${item.title}</span>
+                <span class="d-sub">${item.sub}</span>
+                ${isLocked ? `<span class="veil">${lockSvg}</span>` : ""}
+              </button>`;
+          }).join("")}
+        </div>
+      `;
+
+      const progressCard = () => {
+        const { done, total } = readStatus();
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        return `
+          <div class="s-card progress">
+            <div class="row-between">
+              <p class="s-mono">Bacaan jemputan</p>
+              <span class="count">${done}/${total}</span>
+            </div>
+            <div class="bar"><i style="width: ${pct}%"></i></div>
+          </div>
+        `;
+      };
+
+      const readCards = () =>
+        (READ_TARGETS[S.design] || [])
+          .map(
+            ([id, icon, title, sub]) => `
+            <button type="button" class="read-card ${S.read[id] ? "done" : ""}" data-action="read" data-target="${id}">
+              <span class="read-icon">${icon}</span>
+              <span class="read-body">
+                <span class="s-title">${title}</span>
+                <span class="s-sub">${sub}</span>
+              </span>
+              <span class="dot ${S.read[id] ? "done" : ""}">${S.read[id] ? "✓" : "○"}</span>
+            </button>`,
+          )
+          .join("");
+
+      const stickyBar = () => {
+        const { targets, done, total, complete } = readStatus();
+        return `
+          <div class="sticky">
+            <div>
+              <p class="s-mono">Check-in · ${done}/${total} dibaca</p>
+              <div class="dots">${targets.map((id) => `<i class="${S.read[id] ? "done" : ""}"></i>`).join("")}</div>
+            </div>
+            <button type="button" class="sbtn small" data-action="start-rsvp" ${complete ? "" : "disabled"}>
+              ${complete ? "Hantar RSVP →" : "Baca lagi"}
+            </button>
+          </div>
+        `;
+      };
+
+      /* =========================================================
+         stage renderers
+         ========================================================= */
+      function renderStage() {
+        switch (S.stage) {
+          case "cover":
+          case "closed":
+            return renderCover();
+          case "gate":
+            return renderGate();
+          case "dashboard":
+            return renderDashboard();
+          case "step1":
+            return renderStep1();
+          case "step2":
+            return renderStep2();
+          case "invite":
+            return renderInviteForm();
+          case "exit":
+            return renderExitGate();
+          case "success":
+            return renderSuccess();
+          case "tour":
+            return renderTour();
+          default:
+            return renderCover();
+        }
+      }
+
+      function renderCover() {
+        const closed = S.stage === "closed";
+        return `
+          <div class="cover fade">
+            <div class="cover-card">
+              <div class="cover-inner">
+                <p class="cover-top">Wedding Pass</p>
+                <p class="cover-script">Wedding</p>
+                <h1>PASSPORT</h1>
+                <div class="cover-ring">✈</div>
+                <p class="cover-name">AIDIT</p>
+                <p class="cover-amp">&amp;</p>
+                <p class="cover-name">ATHIRAH</p>
+                <p class="cover-date">24.12.26</p>
+              </div>
+            </div>
+            <p class="cover-guest">Dear Guest, your flight is ready.</p>
+            <button type="button" class="sbtn" data-action="open">✈ Buka jemputan</button>
+            ${closed ? `<p class="cover-toast">✓ RSVP dihantar — terima kasih, ${esc(S.name || "Tetamu")}!</p>` : ""}
+          </div>
+        `;
+      }
+
+      function renderGate() {
+        return `
+          <div class="gate-wrap fade">
+            <div class="ghost-layer" aria-hidden="true">
+              <div class="s-card">
+                <p class="s-mono">RSVP</p>
+                <p class="s-p" style="font-size: 13px;">Please reply before 17 December 2026.</p>
+              </div>
+              <div class="s-card">
+                <p class="s-mono">Calendar</p>
+                <p class="s-p" style="font-size: 13px;">Khamis, 24 Dis 2026 · 12.30 PM</p>
+              </div>
+            </div>
+            <div class="scrim"></div>
+
+            <div class="modal-card">
+              <p class="s-mono">Check-in · RSVP</p>
+              <h2 class="s-h">Sahkan kehadiran</h2>
+              <p class="s-p">Kami dah sediakan tempat untuk anda.</p>
+              ${summary()}
+              ${rsvpFields()}
+              ${S.error ? `<p class="err">${esc(S.error)}</p>` : ""}
+              ${submitButton()}
+              <p class="tiny">Tiada butang tutup · wajib dihantar</p>
+            </div>
+          </div>
+          ${toastHtml()}
+        `;
+      }
+
+      function renderDashboard() {
+        if (S.design === 2 && !S.checkedIn) return dash2();
+        if (S.design === 10 && !S.checkedIn) return dash10();
+        if (S.design === 5 && !S.checkedIn) return dash5();
+        if (S.design === 7) return dash7();
+        if (S.design === 8) return dash8();
+        if (S.design === 4 && !S.checkedIn) return dash4();
+        return dashDefault();
+      }
+
+      function dashDefault() {
+        return `
+          <div class="scroll fade">
+            ${appbar()}
+            <div class="s-pad">
+              ${statusCard()}
+              ${
+                S.checkedIn
+                  ? `<div class="banner ok" style="margin-top: 9px;">✓ Semua bahagian kini terbuka. Jemputan anda lengkap.</div>`
+                  : ""
+              }
+              ${cardGrid()}
+            </div>
+          </div>
+          ${toastHtml()}
+        `;
+      }
+
+      function dash2() {
+        return `
+          <div class="scroll has-sticky fade">
+            ${appbar()}
+            <div class="s-pad">
+              ${progressCard()}
+              ${readCards()}
+              <p class="tiny" style="text-align: left; margin-top: 10px;">Tekan setiap kad untuk tandakan dibaca.</p>
+            </div>
+          </div>
+          ${stickyBar()}
+          ${toastHtml()}
+        `;
+      }
+
+      function dash10() {
+        const { complete } = readStatus();
+        return `
+          <div class="scroll has-sticky fade">
+            ${appbar()}
+            <div class="s-pad">
+              ${progressCard()}
+              ${readCards()}
+              <div class="card-grid" style="margin-top: 10px;">
+                <button type="button" class="d-card locked" data-action="card" data-card="gift">
+                  <span class="d-icon">♡</span><span class="d-title">Gift</span><span class="d-sub">Group gift</span>
+                  <span class="veil">${lockSvg}</span>
+                </button>
+                <button type="button" class="d-card locked" data-action="card" data-card="photos">
+                  <span class="d-icon">▣</span><span class="d-title">Photos</span><span class="d-sub">Scan & share</span>
+                  <span class="veil">${lockSvg}</span>
+                </button>
+              </div>
+              <p class="tiny" style="text-align: left; margin-top: 10px;">
+                ${complete ? "Semua dah dibaca — tekan Hantar RSVP di bawah." : "Bahagian berkunci akan terbuka selepas RSVP."}
+              </p>
+            </div>
+          </div>
+          ${stickyBar()}
+          ${toastHtml()}
+        `;
+      }
+
+      function dash5() {
+        return `
+          <div class="scroll fade">
+            ${appbar()}
+            <div class="s-pad">
+              <div class="s-card">
+                <p class="s-mono">Kad jemputan</p>
+                <p class="s-title" style="margin-top: 3px;">Aidit &amp; Athirah</p>
+                <p class="s-sub">Khamis, 24 Dis 2026 · Moara Hall, Kota Bharu</p>
+              </div>
+              <div class="banner warn" style="margin-top: 9px;">
+                <span>${lockSvg} Sahkan kehadiran untuk buka semua bahagian.</span>
+              </div>
+              <div class="card-grid" style="margin-top: 0;">
+                ${["gift", "photos", "journey"]
+                  .map((id) => {
+                    const item = CARD_ITEMS.find((c) => c.id === id);
+                    return `
+                    <button type="button" class="d-card locked" data-action="card" data-card="${id}">
+                      <span class="d-icon">${item.icon}</span>
+                      <span class="d-title">${item.title}</span>
+                      <span class="d-sub">${item.sub}</span>
+                      <span class="veil">${lockSvg}</span>
+                    </button>`;
+                  })
+                  .join("")}
+              </div>
+              <button type="button" class="sbtn" data-action="start-rsvp" style="margin-top: 11px;">Sahkan kehadiran</button>
+              <p class="tiny">Kad jemputan &amp; venue kekal terbuka</p>
+            </div>
+          </div>
+          ${toastHtml()}
+        `;
+      }
+
+      function dash7() {
+        return `
+          <div class="scroll fade">
+            ${appbar({ close: true })}
+            <div class="s-pad">
+              <div class="banner info">
+                <span>Tekan ✕ di kanan atas untuk cuba keluar.</span>
+              </div>
+              ${cardGrid()}
+              <p class="tiny" style="text-align: left;">Semua bahagian boleh dibaca — gate hanya muncul bila nak tutup.</p>
+            </div>
+          </div>
+          ${toastHtml()}
+        `;
+      }
+
+      function ticketCard() {
+        return `
+          <div class="ticket">
+            <div class="t-main">
+              <p class="s-mono">Boarding ticket to be married</p>
+              <div class="t-route">
+                <div><p class="t-code">SGL</p><p class="t-gate">Single</p></div>
+                <span class="t-plane">✈</span>
+                <div style="text-align: right;"><p class="t-code">FRV</p><p class="t-gate">Forever</p></div>
+              </div>
+              <div class="s-dash" style="margin: 20px 0 9px;"></div>
+              <div class="t-row">
+                <div><p class="s-mono">Passenger</p><p class="t-val">${esc(S.name || "Tetamu")}</p></div>
+                <div style="text-align: right;"><p class="s-mono">Gate</p><p class="t-val">Moara Hall</p></div>
+              </div>
+            </div>
+            <div class="t-stub">
+              <p class="s-mono" style="font-size: 6px;">Flight</p>
+              <p class="t-flight">AA-2412</p>
+              <div class="barcode">
+                <i style="height: 16px;"></i><i style="height: 24px;"></i><i style="height: 12px;"></i>
+                <i style="height: 21px;"></i><i style="height: 15px;"></i><i style="height: 24px;"></i>
+                <i style="height: 11px;"></i><i style="height: 19px;"></i>
+              </div>
+            </div>
+            <span class="stamp ${S.checkedIn ? "ok" : ""}">${S.checkedIn ? "Checked-in" : "Not checked-in"}</span>
+          </div>
+        `;
+      }
+
+      function dash8() {
+        return `
+          <div class="scroll fade">
+            ${appbar()}
+            <div class="s-pad">
+              ${ticketCard()}
+              <div class="banner ${S.checkedIn ? "ok" : "warn"}" style="margin-top: 10px;">
+                <span>${S.checkedIn ? "✓ Tiket lengkap — jumpa anda di Moara Hall." : "⚠ Sila check-in sebelum 17 Disember 2026."}</span>
+              </div>
+              ${statusCard()}
+              ${
+                S.checkedIn
+                  ? `<div class="card-grid" style="margin-top: 9px;">${CARD_ITEMS.slice(0, 4)
+                      .map(
+                        (item) => `
+                      <button type="button" class="d-card" data-action="card" data-card="${item.id}">
+                        <span class="d-icon">${item.icon}</span>
+                        <span class="d-title">${item.title}</span>
+                        <span class="d-sub">${item.sub}</span>
+                      </button>`,
+                      )
+                      .join("")}</div>`
+                  : `<div class="s-card cream" style="margin-top: 9px;">
+                      <div class="srow"><span>Kehadiran</span><b style="color: #b24a4a;">Belum disahkan</b></div>
+                      <div class="srow"><span>Tempat duduk</span><b>—</b></div>
+                    </div>
+                    <button type="button" class="sbtn" data-action="start-rsvp" style="margin-top: 11px;">Check-in sekarang →</button>
+                    <p class="tiny">Nama, kehadiran &amp; bilangan tetamu</p>`
+              }
+            </div>
+          </div>
+          ${toastHtml()}
+        `;
+      }
+
+      function dash4() {
+        return `
+          <div class="scroll fade">
+            ${appbar()}
+            <div class="s-pad">
+              <div class="banner info">
+                <span>⏳ RSVP dibuka dalam <b>00:${pad(Math.max(0, S.timerLeft))}</b></span>
+                <button type="button" data-action="force-gate">Pecutkan</button>
+              </div>
+              <div class="s-card">
+                <p class="s-mono">Wedding Passport</p>
+                <p class="s-title" style="margin-top: 3px;">Aidit &amp; Athirah</p>
+                <p class="s-sub">24 Disember 2026 · Moara Hall</p>
+              </div>
+              ${cardGrid()}
+            </div>
+          </div>
+          ${toastHtml()}
+        `;
+      }
+
+      function renderStep1() {
+        return `
+          <div class="scroll fade">
+            ${appbar()}
+            <div class="s-pad">
+              <div class="s-mono" style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                <span>Langkah 1 · Jemputan</span><span>1 / 2</span>
+              </div>
+              <div class="s-card cream" style="text-align: center; padding: 16px 13px;">
+                <p class="s-mono gold">Perkahwinan · 24.12.2026</p>
+                <h2 class="s-h" style="font-size: 17px; letter-spacing: 0.04em;">JEMPUTAN PERKAHWINAN</h2>
+                <div class="s-dash gold"></div>
+                <p class="s-p" style="font-size: 12.5px;">Dengan penuh kesyukuran, kami menjemput anda ke majlis perkahwinan anakanda kami</p>
+                <p class="s-title" style="margin-top: 10px; font-size: 12px; letter-spacing: 0.05em;">AZMI BIN MAT JUSOH<br /><span style="font-family: 'Cormorant Garamond'; font-style: italic; color: #a8895e;">&amp;</span><br />FARIDAH BINTI ABDUL HAMID</p>
+                <p class="s-p" style="font-size: 12px;">bagi pasangan</p>
+                <p class="s-title" style="font-size: 13px; letter-spacing: 0.05em;">NUR ATHIRAH<br /><span style="font-family: 'Cormorant Garamond'; font-style: italic; color: #a8895e;">&amp;</span><br />MUHAMAD AIDIT HAIKAL</p>
+                ${summary()}
+              </div>
+              <button type="button" class="sbtn" data-action="accept" style="margin-top: 11px;">Terima Jemputan →</button>
+              <p class="tiny">Langkah 2 wajib: sahkan kehadiran</p>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderStep2() {
+        return `
+          <div class="scroll fade">
+            ${appbar()}
+            <div class="s-pad">
+              <div class="s-mono" style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                <span>Langkah 2 · RSVP</span><span>2 / 2</span>
+              </div>
+              <div class="s-card cream">
+                <p class="s-mono gold">Wedding pass · RSVP</p>
+                <h2 class="s-h">Sahkan kehadiran</h2>
+                <p class="s-p">We saved a seat for you.</p>
+                ${summary()}
+                ${rsvpFields()}
+                ${S.error ? `<p class="err">${esc(S.error)}</p>` : ""}
+                ${submitButton()}
+                <p class="tiny">Tiada butang kembali · langkah ini wajib</p>
+              </div>
+            </div>
+          </div>
+          ${toastHtml()}
+        `;
+      }
+
+      function renderInviteForm() {
+        return `
+          <div class="scroll fade">
+            ${appbar()}
+            <div class="s-pad">
+              <div class="banner info" style="margin-bottom: 9px;">
+                <span>Scroll ke bawah — borang RSVP ada di hujung kad jemputan.</span>
+              </div>
+              <div class="s-card cream" style="text-align: center; padding: 15px 13px;">
+                <p class="s-mono gold">Perkahwinan · 24.12.2026</p>
+                <h2 class="s-h" style="font-size: 17px; letter-spacing: 0.04em;">JEMPUTAN PERKAHWINAN</h2>
+                <p class="s-p" style="font-size: 12.5px;">Dengan penuh kesyukuran, kami menjemput anda ke majlis perkahwinan anakanda kami</p>
+                <p class="s-title" style="margin-top: 8px; font-size: 12px; letter-spacing: 0.05em;">AZMI BIN MAT JUSOH<br /><span style="font-family: 'Cormorant Garamond'; font-style: italic; color: #a8895e;">&amp;</span><br />FARIDAH BINTI ABDUL HAMID</p>
+                <p class="s-p" style="font-size: 11px;">bagi pasangan</p>
+                <p class="s-title" style="font-size: 13px; letter-spacing: 0.05em;">NUR ATHIRAH<br /><span style="font-family: 'Cormorant Garamond'; font-style: italic; color: #a8895e;">&amp;</span><br />MUHAMAD AIDIT HAIKAL</p>
+                ${summary()}
+                <p class="s-p" style="font-size: 12px; margin-top: 10px;">Semoga kehadiran serta doa restu anda menyerikan majlis kami.</p>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 8px; margin: 12px 0 8px;">
+                <span style="flex: 1; border-top: 1px dashed #e4dccb;"></span>
+                <span class="s-mono gold">Bahagian terakhir · wajib</span>
+                <span style="flex: 1; border-top: 1px dashed #e4dccb;"></span>
+              </div>
+
+              <div class="s-card cream">
+                <p class="s-mono">RSVP</p>
+                ${rsvpFields()}
+                ${S.error ? `<p class="err">${esc(S.error)}</p>` : ""}
+                ${submitButton()}
+              </div>
+            </div>
+          </div>
+          ${toastHtml()}
+        `;
+      }
+
+      function renderExitGate() {
+        return `
+          <div class="gate-wrap fade">
+            <div class="ghost-layer" aria-hidden="true">
+              <div class="s-card"><p class="s-mono">Wedding</p><p class="s-title">PASSPORT</p></div>
+              <div class="s-card"><p class="s-mono">Calendar</p></div>
+            </div>
+            <div class="scrim"></div>
+
+            <div class="modal-card" style="text-align: center;">
+              <span class="s-icon" style="margin: 0 auto; width: 44px; height: 44px; font-size: 18px;">✈</span>
+              <p class="s-mono" style="margin-top: 9px;">Sebelum pulang</p>
+              <h2 class="s-h">Kami belum tahu anda datang</h2>
+              <p class="s-p">Bantu kami kira tempat duduk. Sahkan kehadiran sebelum tutup jemputan ini.</p>
+              <div style="text-align: left;">
+                ${rsvpFields()}
+                ${S.error ? `<p class="err">${esc(S.error)}</p>` : ""}
+              </div>
+              <button type="button" class="sbtn" data-action="submit-rsvp" style="margin-top: 11px;">Sahkan &amp; tutup</button>
+              <p class="tiny">Butang ✕ tidak berfungsi sehingga RSVP dihantar</p>
+            </div>
+          </div>
+          ${toastHtml()}
+        `;
+      }
+
+      function renderSuccess() {
+        const paxLine = S.attendance === "Tidak hadir" ? "Tidak hadir" : `${S.attendance} · ${S.pax} tetamu`;
+        return `
+          <div class="scroll fade">
+            ${appbar()}
+            <div class="s-pad">
+              <div class="s-card success-card">
+                <span class="ok-icon">✓</span>
+                <p class="s-mono" style="margin-top: 10px;">RSVP diterima</p>
+                <h2 class="s-h">Terima kasih${S.name ? `, ${esc(S.name.split(" ")[0])}` : ""}!</h2>
+                <p class="s-p">Kehadiran anda telah direkodkan.</p>
+                <div class="summary">
+                  <div class="srow"><span>Nama</span><b>${esc(S.name || "Tetamu")}</b></div>
+                  <div class="srow"><span>Kehadiran</span><b>${paxLine}</b></div>
+                </div>
+                <button type="button" class="sbtn" data-action="enter">Masuk ke jemputan →</button>
+              </div>
+            </div>
+          </div>
+          ${toastHtml()}
+        `;
+      }
+
+      function renderTour() {
+        const step = TOUR[S.tourStep];
+        const tourBlocks = [
+          { top: 66, h: 80, label: "Kad jemputan", sub: "Aidit & Athirah · 24 Dis 2026" },
+          { top: 158, h: 68, label: "Venue", sub: "Moara Hall, Kota Bharu" },
+          { top: 238, h: 68, label: "Dress code", sub: "Panduan pakaian tetamu" },
+          { top: 318, h: 88, label: "RSVP", sub: "Sahkan kehadiran anda" },
+        ];
+        return `
+          <div class="tour-bg fade" aria-hidden="true">
+            ${appbar()}
+            ${tourBlocks
+              .map(
+                (b) => `
+              <div class="tour-block" style="top: ${b.top}px; height: ${b.h}px;">
+                <p class="s-mono">${b.label}</p>
+                <p class="s-title" style="margin-top: 3px;">${b.label}</p>
+                <p class="s-sub">${b.sub}</p>
+              </div>`,
+              )
+              .join("")}
+          </div>
+
+          <div class="spot" style="top: ${step.top}px; height: ${step.h}px;" aria-hidden="true"></div>
+
+          <div class="tour-card">
+            <div class="row-between">
+              <p class="s-mono">Panduan · ${pad(S.tourStep + 1)} / 04</p>
+              <div class="tour-dots">${TOUR.map((_, i) => `<i class="${i === S.tourStep ? "on" : ""}"></i>`).join("")}</div>
+            </div>
+            <h2 class="s-h" style="margin-top: 5px;">${step.title}</h2>
+            <p class="s-p">${step.desc}</p>
+            <div class="tour-actions">
+              ${
+                S.tourStep > 0
+                  ? `<button type="button" class="sbtn line" data-action="tour-prev">Kembali</button>`
+                  : ""
+              }
+              ${
+                S.tourStep === TOUR.length - 1
+                  ? `<button type="button" class="sbtn" data-action="tour-finish">Sahkan sekarang</button>`
+                  : `<button type="button" class="sbtn" data-action="tour-next">Seterusnya →</button>`
+              }
+            </div>
+            ${S.tourStep === TOUR.length - 1 ? `<p class="tiny">Tiada “Skip” untuk langkah ini</p>` : ""}
+          </div>
+          ${toastHtml()}
+        `;
+      }
+
+      /* =========================================================
+         actions
+         ========================================================= */
+      function initialStage() {
+        if (S.checkedIn) return "dashboard";
+        switch (S.design) {
+          case 1:
+            return "gate";
+          case 3:
+            return "step1";
+          case 6:
+            return "invite";
+          case 9:
+            S.tourStep = 0;
+            return "tour";
+          default:
+            return "dashboard";
+        }
+      }
+
+      function submitRsvp() {
+        S.name = (S.name || "").trim();
+        if (!S.name) {
+          S.error = "Sila isi nama anda dahulu.";
+          render(true);
+          return;
+        }
+        if (!S.attendance) {
+          S.error = "Sila pilih kehadiran: Hadir atau Tidak hadir.";
+          render(true);
+          return;
+        }
+        S.error = "";
+        S.checkedIn = true;
+        S.unlocked = true;
+
+        if (S.design === 7) {
+          S.stage = "closed";
+          render();
+          return;
+        }
+        if (S.design === 8 || S.design === 10) {
+          S.stage = "dashboard";
+          render();
+          return;
+        }
+        S.stage = "success";
+        render();
+      }
+
+      function startTimer4() {
+        clearInterval(timerId);
+        S.timerLeft = 8;
+        timerId = setInterval(() => {
+          if (S.design !== 4 || S.stage !== "dashboard") {
+            clearInterval(timerId);
+            timerId = null;
+            return;
+          }
+          S.timerLeft -= 1;
+          if (S.timerLeft <= 0) {
+            clearInterval(timerId);
+            timerId = null;
+            S.stage = "gate";
+            render();
+          } else {
+            render(true);
+          }
+        }, 1000);
+      }
+
+      function handleAction(action, el) {
+        switch (action) {
+          case "noop":
+            showToast("Demo: butang ini hanya hiasan.");
+            break;
+
+          case "open": {
+            S.error = "";
+            S.stage = initialStage();
+            if (S.design === 4 && S.stage === "dashboard") startTimer4();
+            render();
+            break;
+          }
+
+          case "attendance": {
+            S.attendance = el.dataset.value;
+            if (S.attendance === "Tidak hadir") S.pax = 0;
+            else if (S.pax < 1) S.pax = 1;
+            S.error = "";
+            render(true);
+            break;
+          }
+
+          case "pax-minus":
+            S.pax = Math.max(1, S.pax - 1);
+            render(true);
+            break;
+
+          case "pax-plus":
+            S.pax = Math.min(20, S.pax + 1);
+            render(true);
+            break;
+
+          case "submit-rsvp":
+            submitRsvp();
+            break;
+
+          case "enter":
+            S.stage = "dashboard";
+            render();
+            break;
+
+          case "read": {
+            S.read[el.dataset.target] = true;
+            render(true);
+            break;
+          }
+
+          case "start-rsvp": {
+            const { complete } = readStatus();
+            if (!complete && (S.design === 2 || S.design === 10)) {
+              showToast("Baca semua bahagian dahulu.");
+              break;
+            }
+            S.error = "";
+            S.stage = "gate";
+            render();
+            break;
+          }
+
+          case "card":
+            handleCard(el.dataset.card);
+            break;
+
+          case "accept":
+            S.stage = "step2";
+            render();
+            break;
+
+          case "close-cover":
+            S.error = "";
+            S.stage = "exit";
+            render();
+            break;
+
+          case "force-gate":
+            clearInterval(timerId);
+            timerId = null;
+            S.stage = "gate";
+            render();
+            break;
+
+          case "tour-next":
+            S.tourStep = Math.min(TOUR.length - 1, S.tourStep + 1);
+            render();
+            break;
+
+          case "tour-prev":
+            S.tourStep = Math.max(0, S.tourStep - 1);
+            render();
+            break;
+
+          case "tour-finish":
+            S.stage = "gate";
+            render();
+            break;
+
+          default:
+            break;
+        }
+      }
+
+      function handleCard(id) {
+        if (id === "rsvp") {
+          if (S.checkedIn) showToast("Anda dah check-in. Terima kasih!");
+          else {
+            S.error = "";
+            S.stage = "gate";
+            render();
+          }
+          return;
+        }
+
+        if (S.design === 5 && !S.unlocked && ["gift", "photos", "journey"].includes(id)) {
+          S.error = "";
+          S.stage = "gate";
+          render();
+          return;
+        }
+
+        if (S.design === 10 && !S.unlocked && ["gift", "photos"].includes(id)) {
+          const { complete } = readStatus();
+          showToast(complete ? "Tekan Hantar RSVP di bawah dahulu." : "Baca 3 bahagian dahulu, kemudian hantar RSVP.");
+          return;
+        }
+
+        if (id === "calendar" || id === "venue") {
+          showToast("Demo: butiran penuh akan dibuka di sini.");
+          return;
+        }
+
+        if (S.checkedIn) showToast("Bahagian ini dibuka.");
+        else showToast("Demo: bahagian ini berfungsi dalam app sebenar.");
+      }
+
+      /* =========================================================
+         events
+         ========================================================= */
+      tabs.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-design]");
+        if (!button) return;
+        fresh(Number(button.dataset.design));
+      });
+
+      screen.addEventListener("click", (event) => {
+        const el = event.target.closest("[data-action]");
+        if (!el) return;
+        handleAction(el.dataset.action, el);
+      });
+
+      screen.addEventListener("input", (event) => {
+        const input = event.target;
+        if (input.dataset.input === "name") S.name = input.value;
+        if (input.dataset.input === "wishes") S.wishes = input.value;
+      });
+
+      document.getElementById("reset").addEventListener("click", () => fresh(S.design));
+
+      fresh(1);
+    </script>
+  </body>
+</html>

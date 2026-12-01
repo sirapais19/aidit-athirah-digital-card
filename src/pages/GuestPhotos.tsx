@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   Camera,
   Check,
+  Download,
+  Frame,
   Heart,
   ImagePlus,
   Loader2,
@@ -15,6 +17,10 @@ import {
   X,
 } from "lucide-react";
 import GuestPhotoCamera, { type PhotoFilterId } from "@/components/wedding/GuestPhotoCamera";
+import ThankYouPopup from "@/components/wedding/ThankYouPopup";
+import { getVisitorId } from "@/lib/tracking";
+import { ALL_PHOTO_TEMPLATES, getPhotoTemplateById } from "@/data/photoTemplates";
+import { composePhotoWithTemplate, getTemplateThumbnailUrl } from "@/lib/photoTemplateRenderer";
 
 const MAX_FILE_MB = 15;
 const photoApiUrl = (import.meta.env.VITE_PHOTO_API_URL as string | undefined)?.replace(/\/$/, "");
@@ -25,11 +31,15 @@ type GuestPhoto = {
   message: string | null;
   image_url: string;
   created_at: string;
+  likes: number;
+  liked: boolean;
 };
 
 type PendingPhoto = {
+  rawBlob: Blob;
   blob: Blob;
   previewUrl: string;
+  templateId: string | null;
 };
 
 const compressImage = async (input: Blob): Promise<Blob> => {
@@ -112,13 +122,16 @@ const uploadPhoto = (
 const GuestPhotos = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [applyingTemplate, setApplyingTemplate] = useState(false);
   const [pending, setPending] = useState<PendingPhoto | null>(null);
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [formError, setFormError] = useState("");
-  const [justUploaded, setJustUploaded] = useState(false);
+  const [thankYouOpen, setThankYouOpen] = useState(false);
   const [photos, setPhotos] = useState<GuestPhoto[]>([]);
   const [galleryLoading, setGalleryLoading] = useState(true);
   const [galleryError, setGalleryError] = useState("");
@@ -154,7 +167,10 @@ const GuestPhotos = () => {
     setGalleryLoading(true);
     setGalleryError("");
 
-    void fetch(`${photoApiUrl}/api/photos`, { cache: "no-store" })
+    void fetch(
+      `${photoApiUrl}/api/photos?visitor_id=${encodeURIComponent(getVisitorId())}`,
+      { cache: "no-store" },
+    )
       .then(async (response) => {
         if (!response.ok) throw new Error(`Photo API returned ${response.status}`);
         return (await response.json()) as { photos: GuestPhoto[] };
@@ -181,12 +197,104 @@ const GuestPhotos = () => {
 
   const photoUrl = (photo: GuestPhoto) => photo.image_url;
 
+  const toggleLike = async (photoId: string) => {
+    if (!photoApiUrl) return;
+
+    const photo = photos.find((item) => item.id === photoId);
+    if (!photo) return;
+
+    const optimistic = {
+      liked: !photo.liked,
+      likes: Math.max(0, photo.likes + (photo.liked ? -1 : 1)),
+    };
+
+    setPhotos((current) =>
+      current.map((item) => (item.id === photoId ? { ...item, ...optimistic } : item)),
+    );
+    setActivePhoto((current) =>
+      current?.id === photoId ? { ...current, ...optimistic } : current,
+    );
+
+    try {
+      const response = await fetch(`${photoApiUrl}/api/photos/${photoId}/like`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visitor_id: getVisitorId() }),
+      });
+
+      if (!response.ok) throw new Error(`Like API returned ${response.status}`);
+
+      const data = (await response.json()) as { liked: boolean; likes: number };
+      setPhotos((current) =>
+        current.map((item) =>
+          item.id === photoId
+            ? { ...item, liked: data.liked, likes: data.likes }
+            : item,
+        ),
+      );
+      setActivePhoto((current) =>
+        current?.id === photoId
+          ? { ...current, liked: data.liked, likes: data.likes }
+          : current,
+      );
+    } catch (likeError) {
+      console.error("Failed to like guest photo:", likeError);
+      setPhotos((current) =>
+        current.map((item) =>
+          item.id === photoId
+            ? { ...item, liked: photo.liked, likes: photo.likes }
+            : item,
+        ),
+      );
+      setActivePhoto((current) =>
+        current?.id === photoId
+          ? { ...current, liked: photo.liked, likes: photo.likes }
+          : current,
+      );
+    }
+  };
+
   const chooseFile = () => fileInputRef.current?.click();
 
   const replacePending = (next: PendingPhoto) => {
     if (pending) URL.revokeObjectURL(pending.previewUrl);
     setPending(next);
     setFormError("");
+  };
+
+  const applyTemplateToRawBlob = async (rawBlob: Blob, templateId: string | null) => {
+    const template = getPhotoTemplateById(templateId);
+    if (!template) {
+      replacePending({
+        rawBlob,
+        blob: rawBlob,
+        previewUrl: URL.createObjectURL(rawBlob),
+        templateId: null,
+      });
+      return;
+    }
+
+    setApplyingTemplate(true);
+    try {
+      const framedBlob = await composePhotoWithTemplate(rawBlob, template);
+      replacePending({
+        rawBlob,
+        blob: framedBlob,
+        previewUrl: URL.createObjectURL(framedBlob),
+        templateId: template.id,
+      });
+    } catch (error) {
+      console.error("Failed to apply photo template:", error);
+      setFormError("Template gagal digunakan. Cuba template lain atau tanpa bingkai.");
+      replacePending({
+        rawBlob,
+        blob: rawBlob,
+        previewUrl: URL.createObjectURL(rawBlob),
+        templateId: null,
+      });
+    } finally {
+      setApplyingTemplate(false);
+    }
   };
 
   const handleFile = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -203,13 +311,41 @@ const GuestPhotos = () => {
       return;
     }
 
-    replacePending({ blob: file, previewUrl: URL.createObjectURL(file) });
+    void applyTemplateToRawBlob(file, selectedTemplateId);
   };
 
-  const handleCameraCapture = (blob: Blob, _filter: PhotoFilterId) => {
-    replacePending({ blob, previewUrl: URL.createObjectURL(blob) });
+  const handleCameraCapture = (
+    rawBlob: Blob,
+    _filter: PhotoFilterId,
+    templateId: string | null,
+  ) => {
+    setSelectedTemplateId(templateId);
     setCameraOpen(false);
+    void applyTemplateToRawBlob(rawBlob, templateId);
   };
+
+  const handleSelectTemplateInPreview = (templateId: string | null) => {
+    if (!pending || applyingTemplate) return;
+    setSelectedTemplateId(templateId);
+    void applyTemplateToRawBlob(pending.rawBlob, templateId);
+  };
+
+  const downloadPendingPhoto = () => {
+    if (!pending) return;
+    const link = document.createElement("a");
+    link.href = pending.previewUrl;
+    link.download = `aidit-athirah-${pending.templateId ?? "moment"}.jpg`;
+    link.click();
+  };
+
+  const templateThumbnails = useMemo(
+    () =>
+      ALL_PHOTO_TEMPLATES.map((template) => ({
+        ...template,
+        thumbnailUrl: getTemplateThumbnailUrl(template),
+      })),
+    [],
+  );
 
   const closePending = () => {
     if (pending) URL.revokeObjectURL(pending.previewUrl);
@@ -253,9 +389,8 @@ const GuestPhotos = () => {
       setPending(null);
       setName("");
       setMessage("");
-      setJustUploaded(true);
+      setThankYouOpen(true);
       setRefreshKey((key) => key + 1);
-      window.setTimeout(() => setJustUploaded(false), 6500);
     } catch (error) {
       console.error("Failed to upload guest photo:", error);
       const detail = error instanceof Error ? error.message : "";
@@ -301,7 +436,7 @@ const GuestPhotos = () => {
               24 Disember 2026
             </p>
             <h1 className="mt-1.5 font-display text-[2rem] leading-tight text-slate-700">
-              Share your moments
+              Kongsi detik anda
             </h1>
             <p className="mx-auto mt-2 max-w-[300px] font-serif text-[15px] italic leading-relaxed text-slate-500">
               Abadikan detik manis anda di majlis kami. Setiap gambar akan jadi memori yang kami
@@ -328,6 +463,18 @@ const GuestPhotos = () => {
                 <ImagePlus className="h-4 w-4 text-[#72809c]" />
                 Pilih dari galeri telefon
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFormError("");
+                  setTemplatePickerOpen(true);
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-full border border-[#dcc9a3] bg-[#f5efe2]/90 px-5 py-3.5 text-sm font-medium text-slate-700 transition-colors hover:bg-[#efe6d3]"
+              >
+                <Frame className="h-4 w-4 text-[#b38f52]" />
+                Ambil dengan template
+              </button>
+
             </div>
 
             <input
@@ -342,35 +489,16 @@ const GuestPhotos = () => {
 
         {!photoApiUrl && (
           <p className="mt-4 rounded-[18px] border border-amber-200 bg-amber-50/90 px-4 py-3 text-center text-xs leading-relaxed text-amber-800">
-            Photo sharing belum disambungkan. Tetapkan
-            <span className="font-mono"> VITE_PHOTO_API_URL</span> kepada URL Cloudflare photo API.
+            Perkongsian foto belum disambungkan. Tetapkan
+            <span className="font-mono"> VITE_PHOTO_API_URL</span> kepada URL API foto Cloudflare.
           </p>
         )}
-
-        <AnimatePresence>
-          {justUploaded && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              className="mt-4 flex items-start gap-3 rounded-[20px] border border-emerald-200 bg-emerald-50/95 px-4 py-3.5 text-left"
-            >
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              <div>
-                <p className="text-sm font-semibold text-emerald-800">Terima kasih!</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-emerald-700">
-                  Gambar anda dah masuk galeri. Kongsikan QR ini dengan tetamu lain juga.
-                </p>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         <section className="mt-6">
           <div className="flex items-end justify-between gap-3">
             <div>
               <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-slate-400">
-                Guest gallery
+                Galeri tetamu
               </p>
               <h2 className="mt-1 font-display text-2xl text-slate-700">Galeri kenangan</h2>
             </div>
@@ -380,7 +508,7 @@ const GuestPhotos = () => {
               className="inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/70 px-3 py-2 text-[10px] font-medium text-slate-500 transition-colors hover:bg-white"
             >
               <RefreshCw className="h-3 w-3" />
-              Refresh
+              Muat semula
             </button>
           </div>
 
@@ -430,24 +558,43 @@ const GuestPhotos = () => {
               </p>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 {photos.map((photo) => (
-                  <button
+                  <div
                     key={photo.id}
-                    type="button"
-                    onClick={() => setActivePhoto(photo)}
-                    className="group overflow-hidden rounded-[18px] border border-white/85 bg-white p-1.5 text-left shadow-sm transition-transform duration-300 hover:-translate-y-0.5"
+                    className="group relative overflow-hidden rounded-[18px] border border-white/85 bg-white p-1.5 shadow-sm transition-transform duration-300 hover:-translate-y-0.5"
                   >
-                    <div className="overflow-hidden rounded-[13px] bg-[#e9e2d3]">
-                      <img
-                        src={photoUrl(photo)}
-                        alt={`Gambar daripada ${photo.guest_name || "tetamu"}`}
-                        loading="lazy"
-                        className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                      />
-                    </div>
-                    <p className="truncate px-1.5 pb-1 pt-2 text-xs font-semibold text-slate-600">
-                      {photo.guest_name || "Tetamu"}
-                    </p>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setActivePhoto(photo)}
+                      className="block w-full text-left"
+                    >
+                      <div className="overflow-hidden rounded-[13px] bg-[#e9e2d3]">
+                        <img
+                          src={photoUrl(photo)}
+                          alt={`Gambar daripada ${photo.guest_name || "tetamu"}`}
+                          loading="lazy"
+                          className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        />
+                      </div>
+                      <p className="truncate px-1.5 pb-1 pt-2 text-xs font-semibold text-slate-600">
+                        {photo.guest_name || "Tetamu"}
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => void toggleLike(photo.id)}
+                      aria-pressed={photo.liked}
+                      aria-label={`Like gambar ${photo.guest_name || "tetamu"}`}
+                      className={`absolute right-2 top-2 flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-medium text-white backdrop-blur-sm transition-colors ${
+                        photo.liked
+                          ? "bg-rose-500/85"
+                          : "bg-slate-900/55 hover:bg-slate-900/70"
+                      }`}
+                    >
+                      <Heart className={`h-3 w-3 ${photo.liked ? "fill-current" : ""}`} />
+                      {photo.likes}
+                    </button>
+                  </div>
                 ))}
               </div>
             </>
@@ -459,7 +606,7 @@ const GuestPhotos = () => {
             <Heart className="h-4 w-4 fill-[#c9a86a]/25 text-[#c9a86a]" />
           </div>
           <p className="mt-3 font-serif text-sm italic text-slate-500">
-            With love, Aidit &amp; Athirah
+            Dengan kasih, Aidit &amp; Athirah
           </p>
           <Link
             to="/"
@@ -473,7 +620,120 @@ const GuestPhotos = () => {
 
       <AnimatePresence>
         {cameraOpen && (
-          <GuestPhotoCamera onClose={() => setCameraOpen(false)} onCapture={handleCameraCapture} />
+          <GuestPhotoCamera
+            initialTemplateId={selectedTemplateId}
+            onClose={() => setCameraOpen(false)}
+            onCapture={handleCameraCapture}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {templatePickerOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[88] flex items-end justify-center bg-slate-900/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+            onClick={() => setTemplatePickerOpen(false)}
+          >
+            <motion.div
+              initial={{ y: 32, opacity: 0, scale: 0.98 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 24, opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.25 }}
+              onClick={(event) => event.stopPropagation()}
+              className="relative flex max-h-[90svh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-[28px] border border-white/80 bg-[#f9f7f1] shadow-2xl sm:rounded-[28px]"
+            >
+              <div className="flex items-start justify-between border-b border-slate-200/70 px-5 pb-3.5 pt-5">
+                <div>
+                  <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-slate-400">
+                    Wedding Photobooth
+                  </p>
+                  <h2 className="mt-0.5 font-display text-2xl text-slate-700">
+                    Pilih template bingkai
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTemplatePickerOpen(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-slate-500"
+                  aria-label="Tutup"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 overflow-y-auto p-5">
+                {templateThumbnails.map((tpl) => {
+                  const isSelected = selectedTemplateId === tpl.id;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => setSelectedTemplateId(isSelected ? null : tpl.id)}
+                      className={`group relative overflow-hidden rounded-[18px] border bg-white p-1.5 text-left transition-all ${
+                        isSelected
+                          ? "border-[#c9a86a] ring-2 ring-[#c9a86a]/40"
+                          : "border-white/90 hover:border-slate-300"
+                      }`}
+                    >
+                      <div className="relative overflow-hidden rounded-[12px] bg-[#ece8df]">
+                        <img
+                          src={tpl.thumbnailUrl}
+                          alt={tpl.name}
+                          className="aspect-[4/5] w-full object-cover"
+                        />
+                        {isSelected && (
+                          <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#c9a86a] text-white shadow">
+                            <Check className="h-3.5 w-3.5" />
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1.5 truncate px-1 text-xs font-semibold text-slate-700">
+                        {tpl.name}
+                      </p>
+                      <p className="truncate px-1 pb-0.5 text-[10px] text-slate-400">
+                        {tpl.subtitle}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="border-t border-slate-200/70 bg-white/80 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+                <p className="mb-2.5 text-center text-[11px] text-slate-500">
+                  {selectedTemplateId
+                    ? `Template dipilih: ${getPhotoTemplateById(selectedTemplateId)?.name}`
+                    : "Tap mana-mana template di atas atau terus ambil gambar."}
+                </p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTemplatePickerOpen(false);
+                      setCameraOpen(true);
+                    }}
+                    className="flex items-center justify-center gap-1.5 rounded-full bg-[#72809c] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#64728e]"
+                  >
+                    <Camera className="h-3.5 w-3.5" />
+                    Buka kamera
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTemplatePickerOpen(false);
+                      chooseFile();
+                    }}
+                    className="flex items-center justify-center gap-1.5 rounded-full border border-[#d7dbea] bg-white px-4 py-3 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+                  >
+                    <ImagePlus className="h-3.5 w-3.5 text-[#72809c]" />
+                    Dari galeri
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
 
@@ -504,17 +764,73 @@ const GuestPhotos = () => {
               </button>
 
               <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-slate-400">
-                Share a memory
+                Kongsi memori
               </p>
               <h2 className="mt-1 font-display text-2xl text-slate-700">Hantar gambar anda</h2>
 
               <form onSubmit={handleUpload} className="mt-4 space-y-3.5">
-                <div className="overflow-hidden rounded-[18px] bg-black/5">
+                <div className="relative overflow-hidden rounded-[18px] bg-black/5">
                   <img
                     src={pending.previewUrl}
                     alt="Preview gambar"
                     className="max-h-[34svh] w-full object-contain"
                   />
+                  {applyingTemplate && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-white/60 backdrop-blur-[1px]">
+                      <Loader2 className="h-6 w-6 animate-spin text-[#72809c]" />
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <p className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-slate-500">
+                    <span className="inline-flex items-center gap-1">
+                      <Frame className="h-3.5 w-3.5 text-[#b38f52]" />
+                      Tukar template bingkai
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400">
+                      {pending.templateId
+                        ? getPhotoTemplateById(pending.templateId)?.name
+                        : "Tiada bingkai"}
+                    </span>
+                  </p>
+                  <div className="flex gap-2 overflow-x-auto pb-1">
+                    <button
+                      type="button"
+                      disabled={applyingTemplate}
+                      onClick={() => handleSelectTemplateInPreview(null)}
+                      className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors ${
+                        !pending.templateId
+                          ? "border-[#72809c] bg-[#72809c] text-white"
+                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      Asal
+                    </button>
+                    {ALL_PHOTO_TEMPLATES.map((tpl) => {
+                      const active = pending.templateId === tpl.id;
+                      return (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          disabled={applyingTemplate}
+                          onClick={() => handleSelectTemplateInPreview(tpl.id)}
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors ${
+                            active
+                              ? "border-[#c9a86a] bg-[#c9a86a] text-white"
+                              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="h-3 w-3 rounded-full border border-black/15"
+                            style={{ background: tpl.accent }}
+                          />
+                          {tpl.name}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="flex gap-2">
@@ -536,6 +852,15 @@ const GuestPhotos = () => {
                   >
                     <Upload className="h-3.5 w-3.5" />
                     Pilih lain
+                  </button>
+                  <button
+                    type="button"
+                    onClick={downloadPendingPhoto}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#dcc9a3] bg-[#f5efe2] px-3.5 py-2 text-[11px] font-medium text-slate-700"
+                    title="Muat turun gambar"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[#b38f52]" />
+                    Simpan
                   </button>
                 </div>
 
@@ -572,7 +897,7 @@ const GuestPhotos = () => {
 
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || applyingTemplate}
                   className="flex w-full items-center justify-center gap-2 rounded-full bg-[#72809c] px-5 py-3.5 text-sm font-medium text-white transition-colors hover:bg-[#64728e] disabled:opacity-70"
                 >
                   {submitting ? (
@@ -635,11 +960,39 @@ const GuestPhotos = () => {
                     “{activePhoto.message}”
                   </p>
                 )}
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void toggleLike(activePhoto.id)}
+                    aria-pressed={activePhoto.liked}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-medium text-white transition-colors ${
+                      activePhoto.liked ? "bg-rose-500/85" : "bg-white/15 hover:bg-white/25"
+                    }`}
+                  >
+                    <Heart className={`h-4 w-4 ${activePhoto.liked ? "fill-current" : ""}`} />
+                    {activePhoto.likes} Suka
+                  </button>
+                  <a
+                    href={`${activeLightboxUrl}${activeLightboxUrl.includes("?") ? "&" : "?"}download=1`}
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-white/15 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/25"
+                  >
+                    <Download className="h-4 w-4" />
+                    Simpan gambar
+                  </a>
+                </div>
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ThankYouPopup
+        open={thankYouOpen}
+        onClose={() => setThankYouOpen(false)}
+        message="Gambar anda dah masuk galeri kenangan. Kongsikan QR ini dengan tetamu lain juga."
+        detail="Setiap gambar membantu kami menyimpan memori majlis."
+        autoCloseMs={6000}
+      />
     </main>
   );
 };

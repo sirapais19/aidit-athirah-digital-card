@@ -1,6 +1,13 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
+import { createUuid, trackInvitationOpen } from "@/lib/tracking";
+import {
+  clearCooldown,
+  cooldownMessage,
+  getCooldownRemaining,
+  markCooldown,
+} from "@/lib/cooldown";
 import {
   ArrowRight,
   CalendarDays,
@@ -21,6 +28,8 @@ import {
   Send,
   Shirt,
   Users,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import MemoryJourney from "@/components/wedding/MemoryJourney";
@@ -29,14 +38,10 @@ import MomentsGallery from "@/components/wedding/MomentsGallery";
 import GiftRegistry from "@/components/wedding/GiftRegistry";
 import DressCodePanel from "@/components/wedding/DressCode";
 import WeddingLogo from "@/components/wedding/WeddingLogo";
+import ThankYouPopup from "@/components/wedding/ThankYouPopup";
 import { timelineFlightCode, weddingTimelineEvents } from "@/data/weddingTimeline";
 import { weddingContacts as contacts } from "@/data/weddingContacts";
-import moment1 from "@/assets/moment-1.jpeg";
 import moment13 from "@/assets/moment-13.jpeg";
-import moment2 from "@/assets/moment-2.jpeg";
-import moment3 from "@/assets/moment-3.jpeg";
-import moment4 from "@/assets/moment-4.jpeg";
-import moment5 from "@/assets/moment-5.jpeg";
 import venueImg from "@/assets/venue-gazebo.jpg";
 import dressCodeCover from "@/assets/dress-code-cover-trim.png";
 import weddingSong from "@/assets/river-flows-in-you.mp3";
@@ -49,18 +54,16 @@ const quickCards: Array<{
   caption: string;
   icon: typeof CalendarDays;
 }> = [
-  { id: "calendar", title: "Calendar", caption: "Save the date", icon: CalendarDays },
-  { id: "location", title: "Location", caption: "Maps and Waze", icon: MapPin },
-  { id: "rsvp", title: "RSVP", caption: "Confirm seats", icon: MailCheck },
-  { id: "gallery", title: "Moments", caption: "Our photos", icon: Images },
-  { id: "dresscode", title: "Dress Code", caption: "Warna pakaian", icon: Shirt },
-  { id: "gift", title: "Gift", caption: "Group gift", icon: Gift },
-  { id: "salamkaut", title: "Tokens of Love", caption: "From the heart", icon: Heart },
-  { id: "contact", title: "Contact", caption: "Ask family", icon: Phone },
-  { id: "photos", title: "Photos", caption: "Scan & share", icon: Camera },
+  { id: "calendar", title: "Kalendar", caption: "Simpan tarikh", icon: CalendarDays },
+  { id: "location", title: "Lokasi", caption: "Peta & Waze", icon: MapPin },
+  { id: "rsvp", title: "RSVP", caption: "Sahkan tempat", icon: MailCheck },
+  { id: "gallery", title: "Galeri", caption: "Foto tetamu", icon: Images },
+  { id: "dresscode", title: "Dress Code", caption: "Panduan pakaian", icon: Shirt },
+  { id: "gift", title: "Hadiah", caption: "Hadiah bersama", icon: Gift },
+  { id: "salamkaut", title: "Token Kasih", caption: "Dari hati", icon: Heart },
+  { id: "contact", title: "Hubungi", caption: "Tanya keluarga", icon: Phone },
+  { id: "photos", title: "Foto", caption: "Scan & kongsi", icon: Camera },
 ];
-
-const gallery = [moment1, moment2, moment3, moment4, moment5];
 
 const paymentUrl = "https://payment.tngdigital.com.my/sc/bDLob4bj0L";
 
@@ -73,6 +76,42 @@ const wazeUrl = "https://ul.waze.com/ul?place=ChIJS5t3JtmxtjERS174U4EmYdE&ll=6.1
 const weddingDateMs = new Date("2026-12-24T12:30:00+08:00").getTime();
 const salamKautStorageKey = "forever-pass-salamkaut-v1";
 const invitationGuideStorageKey = "forever-pass-guide-shown-v1";
+const checkInStorageKey = "forever-pass-checkin-v1";
+const mutedStorageKey = "forever-pass-muted-v1";
+const rsvpClosedAckStorageKey = "forever-pass-rsvp-closed-ack-v1";
+const rsvpDeadlineMs = new Date("2026-12-17T23:59:59+08:00").getTime();
+const isRsvpClosed = () => Date.now() > rsvpDeadlineMs;
+
+type CheckInRecord = {
+  id: string;
+  name: string;
+  attendance: string;
+  pax: number;
+  wishes: string;
+  at: string;
+};
+
+const readStoredCheckIn = (): CheckInRecord | null => {
+  try {
+    const raw = window.localStorage.getItem(checkInStorageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CheckInRecord>;
+    if (!parsed?.name || !parsed.id) return null;
+    return {
+      id: parsed.id,
+      name: parsed.name,
+      attendance: parsed.attendance ?? "Attending",
+      pax: Number(parsed.pax) || 0,
+      wishes: parsed.wishes ?? "",
+      at: parsed.at ?? new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+};
+
+const attendanceLabelFor = (value: string) =>
+  value === "Attending" ? "Hadir" : value === "Maybe" ? "Mungkin" : "Tidak hadir";
 
 const barcodeBars = Array.from({ length: 38 }, (_, index) => ({
   width: index % 4 === 0 || index % 9 === 0 ? 2 : 1,
@@ -88,6 +127,27 @@ const Index = () => {
   const [shouldShowGuideAfterOpen, setShouldShowGuideAfterOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [wishesRefreshKey, setWishesRefreshKey] = useState(0);
+  const [checkIn, setCheckIn] = useState<CheckInRecord | null>(() => readStoredCheckIn());
+  const [showCheckIn, setShowCheckIn] = useState(false);
+  const [lastRsvpEntry, setLastRsvpEntry] = useState<RsvpEntry | null>(null);
+  const [guideStartAt, setGuideStartAt] = useState(0);
+  const [isMuted, setIsMuted] = useState(() => {
+    try {
+      return window.localStorage.getItem(mutedStorageKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [rsvpClosedAcknowledged, setRsvpClosedAcknowledged] = useState(() => {
+    try {
+      return window.localStorage.getItem(rsvpClosedAckStorageKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const checkedIn = Boolean(checkIn);
+  const rsvpClosed = isRsvpClosed();
 
   const activeCard = useMemo(
     () => quickCards.find((card) => card.id === activeInfo && card.id !== "journey"),
@@ -101,15 +161,23 @@ const Index = () => {
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const audio = audioRef.current;
-      if (!audio) return;
-      audio.volume = 0.45;
-      audio.play().catch(() => undefined);
-    }, 600);
+    const audio = audioRef.current;
+    if (!audio) return;
 
-    return () => window.clearTimeout(timer);
-  }, []);
+    if (!isOpen) {
+      audio.pause();
+      audio.currentTime = 0;
+      return;
+    }
+
+    if (isMuted) {
+      audio.pause();
+      return;
+    }
+
+    audio.volume = 0.45;
+    void audio.play().catch(() => undefined);
+  }, [isOpen, isMuted]);
 
   useEffect(() => {
     document.body.style.overflow = isOpen ? "" : "hidden";
@@ -118,48 +186,155 @@ const Index = () => {
     };
   }, [isOpen]);
 
-  const addRsvpEntry = (entry: RsvpEntry) => {
-    setSubmitted(true);
+  const saveRsvpEntry = async (entry: RsvpEntry): Promise<string> => {
+    if (isRsvpClosed()) {
+      throw new Error("Tempoh RSVP telah tamat.");
+    }
 
-    void (async () => {
-      const { error: rsvpError } = await supabase.from("rsvp_entries").insert({
+    // The wish is mandatory for a new RSVP, so save it first. If it fails we
+    // stop before creating an RSVP row without a wish.
+    if (entry.wishes) {
+      const { error: wishError } = await supabase.from("wishes").insert({
         name: entry.name,
-        attendance: entry.attendance,
-        pax: entry.pax,
-        wishes: entry.wishes || null,
+        message: entry.wishes,
       });
-      if (rsvpError) console.error("Failed to save RSVP:", rsvpError.message);
-
-      if (entry.wishes) {
-        const { error: wishError } = await supabase.from("wishes").insert({
-          name: entry.name,
-          message: entry.wishes,
-        });
-        if (wishError) console.error("Failed to save wish:", wishError.message);
+      if (wishError) {
+        throw new Error(wishError.message);
       }
+    }
 
-      setWishesRefreshKey((key) => key + 1);
-    })();
+    // Generate the id on the device so the guest can update this exact row later
+    // without needing read/update access on the public table.
+    const id = createUuid();
+
+    const { error: rsvpError } = await supabase.from("rsvp_entries").insert({
+      id,
+      name: entry.name,
+      attendance: entry.attendance,
+      pax: entry.pax,
+      wishes: entry.wishes || null,
+    });
+
+    if (rsvpError) {
+      throw new Error(rsvpError.message);
+    }
+
+    setWishesRefreshKey((key) => key + 1);
+    return id;
+  };
+
+  const addRsvpEntry = async (entry: RsvpEntry) => {
+    await saveRsvpEntry(entry);
+    setLastRsvpEntry(entry);
+    setSubmitted(true);
+  };
+
+  const persistCheckIn = (record: CheckInRecord) => {
+    setCheckIn(record);
+    setLastRsvpEntry(record);
+
+    try {
+      window.localStorage.setItem(checkInStorageKey, JSON.stringify(record));
+    } catch {
+      // Storage blocked (private mode). The guest can still continue this session.
+    }
+  };
+
+  const completeCheckIn = async (entry: RsvpEntry) => {
+    const id = await saveRsvpEntry(entry);
+
+    persistCheckIn({
+      ...entry,
+      id,
+      at: new Date().toISOString(),
+    });
+  };
+
+  const updateCheckIn = async (entry: RsvpEntry) => {
+    if (isRsvpClosed()) {
+      throw new Error("Tempoh kemaskini RSVP telah tamat.");
+    }
+
+    if (!checkIn?.id) {
+      throw new Error("No RSVP record on this device");
+    }
+
+    const { data, error } = await supabase.rpc("update_rsvp_entry", {
+      p_id: checkIn.id,
+      p_name: entry.name,
+      p_attendance: entry.attendance,
+      p_pax: entry.pax,
+      p_wishes: entry.wishes || null,
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if (data === false) {
+      throw new Error("RSVP record not found");
+    }
+
+    persistCheckIn({
+      ...checkIn,
+      name: entry.name,
+      attendance: entry.attendance,
+      pax: entry.pax,
+      wishes: entry.wishes,
+    });
+  };
+
+  const clearCheckInForAnotherGuest = () => {
+    try {
+      window.localStorage.removeItem(checkInStorageKey);
+    } catch {
+      // Ignore blocked storage.
+    }
+
+    clearCooldown("rsvp-create");
+    clearCooldown("rsvp-update");
+    setCheckIn(null);
+    setLastRsvpEntry(null);
+    setSubmitted(false);
   };
 
   const playWeddingSong = () => {
+    if (isMuted) return;
     const audio = audioRef.current;
     if (!audio) return;
     audio.volume = 0.45;
     audio.play().catch(() => undefined);
   };
 
+  const toggleMute = () => {
+    setIsMuted((current) => {
+      const next = !current;
+      try {
+        window.localStorage.setItem(mutedStorageKey, next ? "1" : "0");
+      } catch {
+        // Storage blocked; the choice still applies for this session.
+      }
+      return next;
+    });
+  };
+
   return (
     <main className="min-h-[100svh] w-full max-w-full overflow-x-hidden bg-[#eef0f4] text-slate-800">
-      <audio ref={audioRef} src={weddingSong} loop preload="auto" />
+      <audio ref={audioRef} src={weddingSong} loop preload="none" />
       <AnimatePresence>
         {!isOpen && (
           <PassportCover
-            guestName={guestName}
+            guestName={checkIn?.name || guestName}
             onOpen={() => {
               setIsOpen(true);
               playWeddingSong();
-              if (window.localStorage.getItem(invitationGuideStorageKey) !== "shown") {
+              trackInvitationOpen({
+                guestName: guestName === "Dear Guest" ? undefined : guestName,
+              });
+
+              if (!checkedIn && !(rsvpClosed && rsvpClosedAcknowledged)) {
+                setShowCheckIn(true);
+              } else if (window.localStorage.getItem(invitationGuideStorageKey) !== "shown") {
                 setShouldShowGuideAfterOpen(true);
               }
             }}
@@ -186,14 +361,25 @@ const Index = () => {
                   </p>
                   <p className="mt-1 font-display text-lg text-slate-700">Wedding Pass</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-[#72809c] text-white shadow-sm transition-transform hover:scale-105"
-                  aria-label="Return to cover"
-                >
-                  <Plane className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    aria-pressed={isMuted}
+                    aria-label={isMuted ? "Hidupkan muzik" : "Matikan muzik"}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#72809c] shadow-sm transition-transform hover:scale-105"
+                  >
+                    {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-[#72809c] text-white shadow-sm transition-transform hover:scale-105"
+                    aria-label="Kembali ke muka depan"
+                  >
+                    <Plane className="h-4 w-4" />
+                  </button>
+                </div>
               </header>
 
               <section className="rounded-[30px] border border-white/80 bg-[#f9f7f1]/95 p-3 shadow-[0_24px_80px_rgba(80,88,110,0.18)] sm:rounded-[34px] sm:p-4">
@@ -228,11 +414,31 @@ const Index = () => {
                       </span>
                     </div>
                     <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-400 sm:text-[9px]">
-                      Loving family to celebration hall
+                      Kasih keluarga ke dewan majlis
                     </p>
                     <div className="my-4 border-t border-dashed border-slate-300" />
-                    <p className="text-xs text-slate-500">Please reply before</p>
-                    <p className="mt-1 font-mono text-sm font-semibold text-slate-700">17 December 2026</p>
+                    {checkIn ? (
+                      <div>
+                        <p className="text-xs font-medium text-emerald-600">Check-in selesai</p>
+                        <p className="mt-1 break-words font-mono text-sm font-semibold text-slate-700">
+                          {checkIn.name}
+                        </p>
+                        <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.12em] text-slate-400">
+                          {attendanceLabelFor(checkIn.attendance)}
+                          {checkIn.attendance === "Unable to attend" ? "" : ` · ${checkIn.pax} tetamu`}
+                        </p>
+                      </div>
+                    ) : rsvpClosed ? (
+                      <>
+                        <p className="text-xs text-slate-500">Tempoh RSVP</p>
+                        <p className="mt-1 font-mono text-sm font-semibold text-slate-700">Telah tamat</p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-xs text-slate-500">Sila jawab sebelum</p>
+                        <p className="mt-1 font-mono text-sm font-semibold text-slate-700">17 Disember 2026</p>
+                      </>
+                    )}
                     <Barcode compact />
                   </button>
                 </div>
@@ -243,13 +449,16 @@ const Index = () => {
                   data-tour-target="calendar"
                   className="mt-3 min-h-20 w-full rounded-[22px] border border-[#d7dbea] bg-[#c7d0e4] px-4 py-4 text-center shadow-md transition-transform duration-300 hover:-translate-y-0.5 sm:px-5"
                 >
-                  <p className="font-display text-xl text-slate-700">Calendar</p>
+                  <p className="font-display text-xl text-slate-700">Kalendar</p>
                   <p className="mx-auto mt-1 max-w-[280px] font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500 sm:text-[10px] sm:tracking-[0.2em]">
-                    Thursday, 24 December 2026 / 12:30 PM - 4:00 PM
+                    {"Khamis, 24 Disember 2026 / 12:30 tengah\u00A0hari – 4:00 petang"}
                   </p>
                 </button>
 
-                <BoardingTicket guestName={guestName} />
+                <BoardingTicket
+                  guestName={checkIn?.name || (guestName === "Dear Guest" ? "Tetamu" : guestName)}
+                  checkedIn={checkedIn}
+                />
 
                 <div className="relative mt-4 overflow-hidden rounded-[26px] border border-slate-200 bg-white p-4">
                   <div className="absolute right-5 top-6 text-[#72809c]">
@@ -279,7 +488,7 @@ const Index = () => {
                         alt="Venue preview"
                         className="h-[70px] w-full rounded-sm object-cover min-[400px]:h-[78px]"
                       />
-                      <p className="py-1 font-serif text-xs italic text-slate-500">Venue</p>
+                      <p className="py-1 font-serif text-xs italic text-slate-500">Lokasi</p>
                     </button>
                     <button
                       type="button"
@@ -300,10 +509,10 @@ const Index = () => {
                   <div className="mt-5 flex items-center justify-between gap-3 border-t border-dashed border-slate-200 pt-3.5">
                     <div className="min-w-0">
                       <p className="font-serif text-[15px] italic leading-tight text-slate-500">
-                        Our route to forever
+                        Perjalanan kami ke selamanya
                       </p>
                       <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-400">
-                        From hello to forever
+                        Dari perkenalan ke selamanya
                       </p>
                     </div>
                     <button
@@ -372,17 +581,78 @@ const Index = () => {
             <InfoPopup
               activeCard={activeCard}
               activeInfo={activeInfo}
-              submitted={submitted}
+              submitted={submitted || checkedIn}
+              submittedEntry={
+                lastRsvpEntry ??
+                (checkIn
+                  ? {
+                      name: checkIn.name,
+                      attendance: checkIn.attendance,
+                      pax: checkIn.pax,
+                      wishes: checkIn.wishes,
+                    }
+                  : null)
+              }
+              rsvpClosed={rsvpClosed}
               onClose={() => {
                 setActiveInfo(null);
                 setSubmitted(false);
               }}
               onSubmitted={addRsvpEntry}
               onNavigate={setActiveInfo}
+              onEditRsvp={
+                checkedIn && !rsvpClosed
+                  ? () => {
+                      setActiveInfo(null);
+                      setShowCheckIn(true);
+                    }
+                  : undefined
+              }
+              onSwitchGuest={
+                checkedIn && !rsvpClosed
+                  ? () => {
+                      setActiveInfo(null);
+                      clearCheckInForAnotherGuest();
+                      setShowCheckIn(true);
+                    }
+                  : undefined
+              }
             />
+
+            {showCheckIn && (
+              <CheckInGate
+                guestName={guestName}
+                initialEntry={checkIn}
+                closed={rsvpClosed}
+                isMuted={isMuted}
+                onToggleMute={toggleMute}
+                onCreate={completeCheckIn}
+                onUpdate={updateCheckIn}
+                onSwitchGuest={clearCheckInForAnotherGuest}
+                onEnter={() => {
+                  if (rsvpClosed) {
+                    setRsvpClosedAcknowledged(true);
+                    try {
+                      window.localStorage.setItem(rsvpClosedAckStorageKey, "1");
+                    } catch {
+                      // Storage blocked; the notice will show again next visit.
+                    }
+                  }
+                  setShowCheckIn(false);
+                  if (window.localStorage.getItem(invitationGuideStorageKey) !== "shown") {
+                    setGuideStartAt(1);
+                    setShouldShowGuideAfterOpen(true);
+                  }
+                }}
+              />
+            )}
             <AnimatePresence>
               {activeInfo === "journey" && (
-                <MemoryJourney key="memory-journey" onClose={() => setActiveInfo(null)} />
+                <MemoryJourney
+                  key="memory-journey"
+                  onClose={() => setActiveInfo(null)}
+                  guestName={checkIn?.name || guestName}
+                />
               )}
             </AnimatePresence>
             <MobileDock onSelect={setActiveInfo} />
@@ -401,7 +671,10 @@ const Index = () => {
               whileTap={{ scale: 0.94 }}
               animate={{ scale: [1, 1.04, 1] }}
               transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
-              onClick={() => setShowGuideTour(true)}
+              onClick={() => {
+                setGuideStartAt(0);
+                setShowGuideTour(true);
+              }}
               className="fixed bottom-24 right-4 z-30 flex h-14 w-14 touch-none items-center justify-center rounded-full border border-white/80 bg-[#72809c] text-white shadow-[0_10px_30px_rgba(65,78,104,0.38)] sm:bottom-8 sm:right-8"
               aria-label="Buka panduan jemputan. Seret untuk alihkan butang."
               title="Panduan jemputan · seret untuk alihkan"
@@ -410,6 +683,7 @@ const Index = () => {
             </motion.button>
             {(showGuideTour || shouldShowGuideAfterOpen) && (
               <InvitationGuideTour
+                startAt={guideStartAt}
                 onClose={() => {
                   setShowGuideTour(false);
                   setShouldShowGuideAfterOpen(false);
@@ -429,72 +703,44 @@ const guideSteps = [
     target: "rsvp",
     title: "Sahkan Kehadiran (RSVP)",
     detail:
-      "Tekan pas masuk ini untuk sahkan kehadiran. Isi nama, pilih Hadir atau Tidak Hadir, bilangan tetamu, kemudian tekan Hantar.",
+      "Tekan pas masuk ini untuk lihat atau kemaskini kehadiran anda. Nama, bilangan tetamu dan ucapan anda tersimpan di sini.",
   },
   {
     target: "venueCard",
-    title: "Lokasi Majlis (Venue)",
+    title: "Lokasi Majlis",
     detail:
-      "Tekan gambar Venue untuk lihat alamat penuh. Pilih Google Maps atau Waze untuk terus ke Moara Hall, Kota Bharu.",
+      "Tekan gambar Venue untuk lihat alamat penuh dan terus buka Google Maps atau Waze ke Moara Hall, Kota Bharu.",
   },
   {
     target: "dresscodeCard",
     title: "Panduan Pakaian",
     detail:
-      "Tekan gambar Dress code untuk lihat panduan pakaian keluarga pengantin dan tetamu.",
-  },
-  {
-    target: "calendar",
-    title: "Simpan Tarikh",
-    detail:
-      "Tekan butang kalendar untuk tambah majlis ke Google Calendar — jadi anda tak terlepas tarikh 24 Disember 2026.",
+      "Tekan gambar Dress code untuk lihat warna dan panduan pakaian untuk keluarga pengantin serta tetamu.",
   },
   {
     target: "journey",
     title: "Journey Kami",
     detail:
-      "Ikuti perjalanan kami dari pertama bertemu hingga hari bahagia. Tekan butang Journey untuk buka galeri kenangan.",
-  },
-  {
-    target: "gallery",
-    title: "Galeri Foto",
-    detail:
-      "Tekan pasport ini untuk buka galeri foto kenangan kami. Semua gambar majlis ada di dalam.",
-  },
-  {
-    target: "wishes",
-    title: "Ucapan & Doa",
-    detail:
-      "Tulis ucapan dalam borang RSVP, kemudian tekan Hantar. Ucapan anda akan dipaparkan di ruangan ini.",
-  },
-  {
-    target: "gift",
-    title: "Hadiah Perkahwinan",
-    detail:
-      "Lihat gambar dan pautan produk. Pilih Sumbangan Ikhlas (bayar TnG/QR) atau Kirim Hadiah Sendiri (pos ke alamat melalui WhatsApp).",
-  },
-  {
-    target: "salamkaut",
-    title: "Tokens of Love",
-    detail:
-      "Ingin menitipkan tanda kasih atau sumbangan ikhlas? Tekan card Tokens of Love, masukkan nama dan jumlah, kemudian bayar melalui TnG atau QR.",
-  },
-  {
-    target: "contact",
-    title: "Hubungi Keluarga",
-    detail:
-      "Perlu bertanya sesuatu? Tekan card Contact untuk WhatsApp atau telefon Aidit dan Athirah terus.",
+      "Baca cerita kami dari pertama bertemu hingga hari ini. Tekan gambar untuk besarkan, dan tinggalkan like atau komen pada setiap moment.",
   },
   {
     target: "photos",
     title: "Foto Tetamu",
     detail:
-      "Kongsi foto anda sepanjang majlis. Tekan card Photos, ambil gambar dan muat naik ke galeri tetamu.",
+      "Kongsi gambar anda sepanjang majlis. Tekan card Photos, ambil atau pilih gambar, kemudian muat naik ke galeri tetamu.",
   },
 ] as const;
 
-const InvitationGuideTour = ({ onClose }: { onClose: () => void }) => {
-  const [stepIndex, setStepIndex] = useState(0);
+const InvitationGuideTour = ({
+  onClose,
+  startAt = 0,
+}: {
+  onClose: () => void;
+  startAt?: number;
+}) => {
+  const [stepIndex, setStepIndex] = useState(() =>
+    Math.max(0, Math.min(guideSteps.length - 1, startAt)),
+  );
   const [spotlight, setSpotlight] = useState<DOMRect | null>(null);
   const step = guideSteps[stepIndex];
 
@@ -727,7 +973,7 @@ const PassportCover = ({ guestName, onOpen }: { guestName: string; onOpen: () =>
       <div
         role="button"
         tabIndex={0}
-        aria-label="Open wedding invitation"
+        aria-label="Buka jemputan perkahwinan"
         onClick={onOpen}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
@@ -755,7 +1001,7 @@ const PassportCover = ({ guestName, onOpen }: { guestName: string; onOpen: () =>
       </div>
 
       <p className="mt-6 font-serif text-lg italic text-slate-500">
-        {guestName}, your flight is ready.
+        {guestName === "Dear Guest" ? "Tetamu yang dihormati" : guestName}, jemputan anda sedia.
       </p>
       <button
         type="button"
@@ -763,7 +1009,7 @@ const PassportCover = ({ guestName, onOpen }: { guestName: string; onOpen: () =>
         className="mt-6 inline-flex items-center gap-2 rounded-full bg-transparent px-5 py-3 font-mono text-xs uppercase tracking-[0.2em] text-slate-600 transition-colors hover:text-[#72809c]"
       >
         <Plane className="h-4 w-4" />
-        Open
+        Buka
       </button>
     </motion.div>
   </motion.section>
@@ -776,7 +1022,13 @@ const BackgroundTexture = () => (
   </>
 );
 
-const BoardingTicket = ({ guestName }: { guestName: string }) => (
+const BoardingTicket = ({
+  guestName,
+  checkedIn = false,
+}: {
+  guestName: string;
+  checkedIn?: boolean;
+}) => (
   <div className="mt-3">
     <div className="grid grid-cols-[1fr_88px] overflow-hidden rounded-[20px] border border-slate-200 bg-white shadow-sm">
       <div className="p-3.5">
@@ -828,6 +1080,11 @@ const BoardingTicket = ({ guestName }: { guestName: string }) => (
         </div>
       </div>
     </div>
+    {checkedIn && (
+      <p className="mt-2 text-center font-mono text-[8px] uppercase tracking-[0.18em] text-emerald-600">
+        ✓ Check-in selesai · {guestName}
+      </p>
+    )}
   </div>
 );
 
@@ -850,10 +1107,10 @@ const CountdownStrip = () => {
   }, []);
 
   const units = [
-    ["Days", timeLeft.days],
-    ["Hours", timeLeft.hours],
-    ["Minutes", timeLeft.minutes],
-    ["Seconds", timeLeft.seconds],
+    ["Hari", timeLeft.days],
+    ["Jam", timeLeft.hours],
+    ["Minit", timeLeft.minutes],
+    ["Saat", timeLeft.seconds],
   ] as const;
 
   return (
@@ -874,13 +1131,13 @@ const Timeline = () => (
   <div className="mt-6">
     <div className="text-center">
       <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-slate-400">
-        Boarding · Wedding Day
+        Urutan · Hari Majlis
       </p>
       <h2 className="mt-1 font-display text-2xl tracking-wide text-slate-700">
-        Wedding Timeline
+        Jadual Majlis
       </h2>
       <p className="mt-1 font-serif text-sm italic text-slate-500">
-        Aidit &amp; Athirah · flight to forever
+        Aidit &amp; Athirah · menuju selamanya
       </p>
       <div className="mx-auto mt-4 h-px w-12 bg-gradient-to-r from-transparent via-[#c9a86a]/70 to-transparent" />
     </div>
@@ -923,7 +1180,7 @@ const Timeline = () => (
 
           <div className="px-3 py-3.5">
             <p className="font-mono text-[7px] uppercase tracking-[0.18em] text-[#b0a792]">
-              Boarding · {String(index + 1).padStart(2, "0")}
+              Urutan · {String(index + 1).padStart(2, "0")}
             </p>
             <h3 className="mt-0.5 font-display text-[17px] leading-tight text-slate-700">
               {event.title}
@@ -934,13 +1191,13 @@ const Timeline = () => (
             <div className="mt-2 flex gap-3 border-t border-dashed border-[#e4dccb] pt-2">
               <div>
                 <p className="font-mono text-[6.5px] uppercase tracking-[0.12em] text-[#b0a792]">
-                  Gate
+                  Pintu
                 </p>
                 <p className="mt-0.5 font-mono text-[8px] text-[#5c6982]">{event.gate}</p>
               </div>
               <div>
                 <p className="font-mono text-[6.5px] uppercase tracking-[0.12em] text-[#b0a792]">
-                  Seat
+                  Tempat
                 </p>
                 <p className="mt-0.5 font-mono text-[8px] text-[#5c6982]">{event.seat}</p>
               </div>
@@ -1071,11 +1328,11 @@ const GuestWishes = ({
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-400">
-            Guestbook · Wishes
+            Buku Tetamu · Ucapan
           </p>
-          <h2 className="mt-1 font-display text-2xl text-slate-700">From Our Guests</h2>
+          <h2 className="mt-1 font-display text-2xl text-slate-700">Dari Tetamu Kami</h2>
           <p className="mt-1 font-serif text-sm italic text-slate-500">
-            little notes for our forever
+            nota kecil buat kami berdua
           </p>
         </div>
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e4dccb] bg-[#f9f7f1] text-[#c9a86a]">
@@ -1138,7 +1395,7 @@ const GuestWishes = ({
                     </span>
                     <span className="flex items-center gap-1 font-mono text-[5.5px] uppercase tracking-[0.1em] text-[#c9a86a]">
                       <Heart className="h-2.5 w-2.5 fill-current" />
-                      with love
+                      dengan kasih
                     </span>
                   </div>
                 </motion.article>
@@ -1207,7 +1464,7 @@ const GuestWishes = ({
             <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#e4dccb] bg-[#f9f7f1] text-[#c9a86a]">
               <Heart className="h-5 w-5 fill-[#c9a86a]/20" />
             </div>
-            <p className="mt-2 font-display text-lg text-slate-700">Be our first wish</p>
+            <p className="mt-2 font-display text-lg text-slate-700">Jadilah ucapan pertama</p>
             <p className="mx-auto mt-1 max-w-[250px] font-serif text-sm italic leading-relaxed text-slate-500">
               Ucapan dan doa anda akan muncul di sini selepas anda menghantar RSVP.
             </p>
@@ -1220,7 +1477,7 @@ const GuestWishes = ({
               Tinggalkan ucapan
             </button>
             <p className="mt-3 font-mono text-[5.5px] uppercase tracking-[0.14em] text-slate-300">
-              Your words, our keepsake
+              Kata-kata anda, kenangan kami
             </p>
           </div>
         </div>
@@ -1278,7 +1535,7 @@ type SalamKautEntry = {
 const TransferDetails = () => (
   <div className="rounded-[22px] bg-white/70 p-4">
     <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">
-      Transfer Details
+      Butiran Pemindahan
     </p>
     <a
       href={paymentUrl}
@@ -1286,7 +1543,7 @@ const TransferDetails = () => (
       rel="noopener noreferrer"
       className="mt-3 flex min-h-12 items-center justify-center rounded-full bg-slate-700 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-slate-800"
     >
-      Open Touch ’n Go payment link
+      Buka pautan pembayaran Touch ’n Go
     </a>
     <a href={paymentUrl} target="_blank" rel="noopener noreferrer" className="mt-4 block">
       <img
@@ -1302,7 +1559,8 @@ const SalamKaut = () => {
   const [entries, setEntries] = useState<SalamKautEntry[]>([]);
   const [contributorName, setContributorName] = useState("");
   const [amount, setAmount] = useState(50);
-  const [submitted, setSubmitted] = useState(false);
+  const [thankYou, setThankYou] = useState<string | null>(null);
+  const contributionTotal = entries.reduce((total, entry) => total + entry.amount, 0);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(salamKautStorageKey);
@@ -1345,25 +1603,51 @@ const SalamKaut = () => {
 
     setContributorName("");
     setAmount(50);
-    setSubmitted(true);
-    window.setTimeout(() => setSubmitted(false), 2200);
+    setThankYou(
+      `Sumbangan ${currency.format(safeAmount)} daripada ${finalName} telah direkodkan. Semoga Allah membalas kebaikan anda.`,
+    );
   };
 
   return (
     <div className="space-y-4">
       <div className="rounded-[20px] bg-white/65 p-4">
         <p className="font-serif text-lg italic leading-relaxed text-slate-600">
-          Your presence and prayers are the greatest gift. Any token of love from the heart (ikhlas) is deeply appreciated.
+          Kehadiran dan doa restu anda adalah hadiah paling bermakna. Sebarang tanda kasih dari hati (ikhlas) amat dihargai.
         </p>
       </div>
 
       <TransferDetails />
 
+      {entries.length > 0 && (
+        <div className="rounded-[20px] bg-white/65 p-4">
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">
+            Sumbangan anda
+          </p>
+          <div className="mt-3 space-y-2">
+            {entries.map((entry, index) => (
+              <div
+                key={`${entry.name}-${index}`}
+                className="flex items-center justify-between gap-3 text-sm"
+              >
+                <span className="truncate text-slate-500">{entry.name}</span>
+                <b className="text-slate-700">{currency.format(entry.amount)}</b>
+              </div>
+            ))}
+            <div className="flex items-center justify-between gap-3 border-t border-dashed border-[#e4dccb] pt-2">
+              <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-400">
+                Jumlah
+              </span>
+              <b className="text-slate-700">{currency.format(contributionTotal)}</b>
+            </div>
+          </div>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="rounded-[22px] bg-white/70 p-4">
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">
-              Contribution
+              Sumbangan
             </p>
             <p className="mt-1 font-display text-2xl text-slate-700">
               {currency.format(amount)}
@@ -1373,19 +1657,19 @@ const SalamKaut = () => {
         </div>
 
         <label className="mt-4 block">
-          <span className="sr-only">Your name</span>
+          <span className="sr-only">Nama anda</span>
           <input
             value={contributorName}
             onChange={(event) => setContributorName(event.target.value)}
             className="w-full rounded-xl border-0 bg-white px-4 py-3 text-sm outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-slate-500"
-            placeholder="Your name"
+            placeholder="Nama anda"
             required
           />
         </label>
 
         <label className="mt-4 block">
           <span className="mb-2 block text-xs font-medium text-slate-500">
-            Slide amount (ikhlas)
+            Jumlah sumbangan (ikhlas)
           </span>
           <input
             type="range"
@@ -1410,7 +1694,7 @@ const SalamKaut = () => {
             value={amount}
             onChange={(event) => setAmount(Number(event.target.value))}
             className="w-full rounded-xl border-0 bg-white px-4 py-3 text-sm outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-slate-500"
-            placeholder="Amount"
+            placeholder="Jumlah"
           />
         </label>
 
@@ -1419,15 +1703,17 @@ const SalamKaut = () => {
           className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-700 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-slate-800"
         >
           <Heart className="h-4 w-4" />
-          Send Token of Love
+          Hantar Token Kasih
         </button>
 
-        {submitted && (
-          <p className="mt-3 rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm text-emerald-700">
-            Thank you so much for your kind blessing and contribution.
-          </p>
-        )}
       </form>
+
+      <ThankYouPopup
+        open={Boolean(thankYou)}
+        message={thankYou ?? ""}
+        onClose={() => setThankYou(null)}
+        autoCloseMs={5000}
+      />
     </div>
   );
 };
@@ -1446,20 +1732,506 @@ const Barcode = ({ compact = false }: { compact?: boolean }) => (
   </div>
 );
 
+const CheckInTicket = ({ name, checkedIn }: { name: string; checkedIn: boolean }) => (
+  <div className="relative overflow-hidden rounded-[18px] border border-slate-200 bg-white shadow-sm">
+    <div className="grid grid-cols-[1fr_78px]">
+      <div className="p-3">
+        <p className="font-mono text-[7px] uppercase tracking-[0.16em] text-slate-400">
+          Boarding ticket to be married
+        </p>
+
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <div>
+            <p className="font-display text-2xl leading-none text-slate-700">SGL</p>
+            <p className="mt-0.5 text-[8px] uppercase tracking-[0.15em] text-slate-400">Single</p>
+          </div>
+          <Plane className="h-4 w-4 rotate-45 text-[#72809c]" />
+          <div className="text-right">
+            <p className="font-display text-2xl leading-none text-slate-700">FRV</p>
+            <p className="mt-0.5 text-[8px] uppercase tracking-[0.15em] text-slate-400">Forever</p>
+          </div>
+        </div>
+
+        <div className="my-3 border-t border-dashed border-slate-300" />
+
+        <div className="flex items-start justify-between gap-3 text-[10px]">
+          <div className="min-w-0">
+            <p className="font-mono text-[7px] uppercase tracking-[0.14em] text-slate-400">Passenger</p>
+            <p className="mt-0.5 break-words font-medium text-slate-700">{name || "Tetamu"}</p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="font-mono text-[7px] uppercase tracking-[0.14em] text-slate-400">Gate</p>
+            <p className="mt-0.5 font-medium text-slate-700">Moara Hall</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col items-center justify-center gap-1.5 border-l border-dashed border-slate-300 bg-[#f4efe4] px-2 py-3">
+        <p className="text-center font-mono text-[6px] uppercase leading-relaxed tracking-[0.12em] text-slate-400">
+          Flight
+          <span className="mt-0.5 block text-[8px] font-semibold tracking-[0.04em] text-[#5b6884]">
+            {timelineFlightCode}
+          </span>
+        </p>
+        <div className="flex items-end justify-center gap-[1.5px]" aria-hidden="true">
+          {barcodeBars.slice(0, 9).map((bar, index) => (
+            <span
+              key={index}
+              className="rounded-sm bg-[#6f7c93]/65"
+              style={{ width: 1.5, height: Math.round(bar.height * 0.6) }}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <span
+      className={`absolute left-[26%] top-[54px] rotate-[-7deg] rounded border bg-white/70 px-2 py-0.5 font-mono text-[7px] uppercase tracking-[0.14em] ${
+        checkedIn
+          ? "border-emerald-500/60 text-emerald-600"
+          : "border-red-400/60 text-red-500/80"
+      }`}
+    >
+      {checkedIn ? "Sudah check-in" : "Belum check-in"}
+    </span>
+  </div>
+);
+
+const CheckInGate = ({
+  guestName,
+  initialEntry,
+  closed,
+  isMuted,
+  onToggleMute,
+  onCreate,
+  onUpdate,
+  onEnter,
+  onSwitchGuest,
+}: {
+  guestName: string;
+  initialEntry?: CheckInRecord | null;
+  closed: boolean;
+  isMuted: boolean;
+  onToggleMute: () => void;
+  onCreate: (entry: RsvpEntry) => Promise<void>;
+  onUpdate: (entry: RsvpEntry) => Promise<void>;
+  onEnter: () => void;
+  onSwitchGuest: () => void;
+}) => {
+  const defaultName = initialEntry?.name ?? (guestName === "Dear Guest" ? "" : guestName);
+  const [name, setName] = useState(defaultName);
+  const [attendance, setAttendance] = useState(initialEntry?.attendance ?? "Attending");
+  const [pax, setPax] = useState(initialEntry?.pax ?? 1);
+  const [wishes, setWishes] = useState(initialEntry?.wishes ?? "");
+  const [editing, setEditing] = useState(Boolean(initialEntry));
+  const [status, setStatus] = useState<"form" | "saving" | "success">("form");
+  const [error, setError] = useState("");
+  const [savedEntry, setSavedEntry] = useState<RsvpEntry | null>(null);
+
+  const isNotAttending = attendance === "Unable to attend";
+  const checkedIn = status === "success";
+
+  const handleAttendanceChange = (value: string) => {
+    setAttendance(value);
+    if (value === "Unable to attend") setPax(0);
+    else if (pax < 1) setPax(1);
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (!name.trim()) {
+      setError("Sila isi nama anda dahulu.");
+      return;
+    }
+
+    if (!editing && wishes.trim().length < 3) {
+      setError("Sila tinggalkan ucapan untuk pengantin (sekurang-kurangnya 3 aksara).");
+      return;
+    }
+
+    const cooldownKey = editing ? "rsvp-update" : "rsvp-create";
+    const cooldown = getCooldownRemaining(cooldownKey);
+    if (cooldown > 0) {
+      setError(cooldownMessage(cooldown));
+      return;
+    }
+
+    setError("");
+    setStatus("saving");
+
+    const entry: RsvpEntry = {
+      name: name.trim(),
+      attendance,
+      pax: isNotAttending ? 0 : Math.max(1, pax),
+      wishes: wishes.trim(),
+    };
+
+    try {
+      await (editing ? onUpdate(entry) : onCreate(entry));
+      markCooldown(cooldownKey, 20000);
+      setSavedEntry(entry);
+      setStatus("success");
+    } catch (saveError) {
+      console.error("Check-in failed:", saveError);
+      setError("Sambungan bermasalah. Sila cuba lagi.");
+      setStatus("form");
+    }
+  };
+
+  const handleSwitchGuest = () => {
+    setName("");
+    setAttendance("Attending");
+    setPax(1);
+    setWishes("");
+    setError("");
+    setSavedEntry(null);
+    setEditing(false);
+    setStatus("form");
+    onSwitchGuest();
+  };
+
+  if (closed) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="checkin-title"
+        className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-slate-900/55 px-3 py-5 backdrop-blur-sm sm:items-center"
+      >
+        <button
+          type="button"
+          onClick={onToggleMute}
+          aria-pressed={isMuted}
+          aria-label={isMuted ? "Hidupkan muzik" : "Matikan muzik"}
+          className="fixed right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/90 text-[#72809c] shadow-md transition-transform hover:scale-105"
+        >
+          {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+        </button>
+
+        <div className="w-full max-w-[390px] rounded-[26px] border border-white/80 bg-[#f9f7f1] p-4 shadow-[0_24px_80px_rgba(20,28,40,0.45)]">
+          <CheckInTicket
+            name={initialEntry?.name ?? name}
+            checkedIn={Boolean(initialEntry)}
+          />
+
+          <div className="mt-4 text-center">
+            <p className="font-mono text-[8px] uppercase tracking-[0.22em] text-[#a29a8a]">
+              RSVP ditutup
+            </p>
+            <h2 id="checkin-title" className="mt-1 font-display text-2xl text-slate-700">
+              Tempoh RSVP telah tamat
+            </h2>
+            <p className="mt-2 font-serif text-sm italic leading-relaxed text-slate-500">
+              Tempoh pengesahan kehadiran berakhir pada 17 Disember 2026. Anda masih boleh
+              melihat jemputan. Untuk sebarang perubahan, sila hubungi keluarga pengantin.
+            </p>
+            <button
+              type="button"
+              onClick={onEnter}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#72809c] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#64728e]"
+            >
+              Masuk ke jemputan →
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="checkin-title"
+      className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-slate-900/55 px-3 py-5 backdrop-blur-sm sm:items-center"
+    >
+      <button
+        type="button"
+        onClick={onToggleMute}
+        aria-pressed={isMuted}
+        aria-label={isMuted ? "Hidupkan muzik" : "Matikan muzik"}
+        className="fixed right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/90 text-[#72809c] shadow-md transition-transform hover:scale-105"
+      >
+        {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+      </button>
+
+      <div className="w-full max-w-[390px] rounded-[26px] border border-white/80 bg-[#f9f7f1] p-4 shadow-[0_24px_80px_rgba(20,28,40,0.45)]">
+        <CheckInTicket
+          name={savedEntry?.name ?? name}
+          checkedIn={checkedIn}
+        />
+
+        {checkedIn && savedEntry ? (
+          <div className="mt-4 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600">
+              <Check className="h-6 w-6" />
+            </div>
+            <p className="mt-3 font-mono text-[8px] uppercase tracking-[0.22em] text-slate-400">
+              {editing ? "RSVP dikemaskini" : "Check-in selesai"}
+            </p>
+            <h2 id="checkin-title" className="mt-1 font-display text-2xl text-slate-700">
+              Terima kasih, {savedEntry.name.split(" ")[0]}!
+            </h2>
+            <p className="mt-2 font-serif text-sm italic leading-relaxed text-slate-500">
+              {editing
+                ? "Perubahan anda telah disimpan."
+                : "Kehadiran anda telah direkodkan. Jumpa di Moara Hall."}
+            </p>
+
+            <div className="mt-3 space-y-2 rounded-[14px] border border-dashed border-[#e4dccb] bg-white/60 p-3 text-left">
+              <div className="flex items-start justify-between gap-3">
+                <span className="font-mono text-[6.5px] uppercase tracking-[0.12em] text-slate-400">
+                  Nama
+                </span>
+                <span className="text-right text-xs font-medium text-slate-600">{savedEntry.name}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-[6.5px] uppercase tracking-[0.12em] text-slate-400">
+                  Kehadiran
+                </span>
+                <span className="text-xs font-medium text-slate-600">
+                  {attendanceLabelFor(savedEntry.attendance)}
+                </span>
+              </div>
+              {savedEntry.attendance !== "Unable to attend" && (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono text-[6.5px] uppercase tracking-[0.12em] text-slate-400">
+                    Bilangan tetamu
+                  </span>
+                  <span className="text-xs font-medium text-slate-600">{savedEntry.pax}</span>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={onEnter}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-[#72809c] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#64728e]"
+            >
+              Masuk ke jemputan →
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(true);
+                setStatus("form");
+                setError("");
+              }}
+              className="mt-2 flex w-full items-center justify-center gap-2 rounded-full border border-[#d7dbea] bg-white/60 px-5 py-3 text-sm font-medium text-[#64728e] transition-colors hover:bg-white"
+            >
+              Kemaskini RSVP
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSwitchGuest}
+              className="mt-3 w-full text-center font-mono text-[7px] uppercase tracking-[0.14em] text-slate-400 underline underline-offset-4"
+            >
+              Bukan anda? Isi untuk tetamu lain
+            </button>
+          </div>
+        ) : (
+          <div className="mt-4">
+            <p className="font-mono text-[8px] uppercase tracking-[0.22em] text-[#a29a8a]">
+              {editing ? "Kemaskini · RSVP" : "Check-in · RSVP"}
+            </p>
+            <h2 id="checkin-title" className="mt-1 font-display text-2xl text-slate-700">
+              {editing ? "Kemaskini RSVP" : "Sahkan kehadiran"}
+            </h2>
+            <p className="mt-1 font-serif text-sm italic text-slate-500">
+              {editing
+                ? "Ubah kehadiran atau bilangan tetamu anda."
+                : "Kami dah sediakan tempat untuk anda."}
+            </p>
+
+            <div className="mt-3 rounded-[14px] border border-[#e4dccb] bg-white/70 px-3 py-2">
+              <div className="flex items-start justify-between gap-3 py-1">
+                <span className="font-mono text-[6.5px] uppercase tracking-[0.12em] text-[#a29a8a]">
+                  Tarikh
+                </span>
+                <span className="text-right text-[11px] font-medium text-slate-600">
+                  Khamis, 24 Dis 2026
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-3 py-1">
+                <span className="font-mono text-[6.5px] uppercase tracking-[0.12em] text-[#a29a8a]">
+                  Masa
+                </span>
+                <span className="text-right text-[11px] font-medium text-slate-600">
+                  12.30 tengah hari
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-3 py-1">
+                <span className="font-mono text-[6.5px] uppercase tracking-[0.12em] text-[#a29a8a]">
+                  Tempat
+                </span>
+                <span className="text-right text-[11px] font-medium text-slate-600">
+                  Moara Hall, Kota Bharu
+                </span>
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-3 space-y-3">
+              <label className="block">
+                <span className="mb-1 block font-mono text-[7px] uppercase tracking-[0.12em] text-[#9a9182]">
+                  Nama
+                </span>
+                <input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  required
+                  className="w-full rounded-[10px] border border-[#e4dccb] bg-white px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-[#b0a792] focus:border-[#72809c]"
+                  placeholder="Nama anda / keluarga"
+                />
+              </label>
+
+              <div>
+                <span className="mb-1 block font-mono text-[7px] uppercase tracking-[0.12em] text-[#9a9182]">
+                  Kehadiran
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {attendanceOptions.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => handleAttendanceChange(option.value)}
+                      className={`rounded-[10px] border px-1.5 py-2 text-[11px] font-medium transition-colors ${
+                        attendance === option.value
+                          ? "border-[#72809c] bg-[#72809c] text-white"
+                          : "border-[#e4dccb] bg-white/70 text-slate-500 hover:bg-white"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-[#9a9182]">
+                    Bilangan tetamu
+                  </span>
+                  <span className="font-mono text-[6px] uppercase tracking-[0.1em] text-slate-400">
+                    Max 20
+                  </span>
+                </div>
+                <div className="mt-1 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPax((current) => Math.max(1, current - 1))}
+                    disabled={isNotAttending || pax <= 1}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[#e4dccb] bg-white/70 text-lg leading-none text-[#72809c] transition-colors hover:bg-white disabled:opacity-40"
+                    aria-label="Kurangkan tetamu"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    min={isNotAttending ? 0 : 1}
+                    max={isNotAttending ? 0 : 20}
+                    value={pax}
+                    disabled={isNotAttending}
+                    onChange={(event) =>
+                      setPax(Math.max(0, Math.min(20, Number(event.target.value) || 0)))
+                    }
+                    className={`h-10 w-full rounded-[10px] border border-[#e4dccb] px-3 text-center text-sm outline-none ${
+                      isNotAttending
+                        ? "cursor-not-allowed bg-[#f1ece1] text-slate-400"
+                        : "bg-white text-slate-700 focus:border-[#72809c]"
+                    }`}
+                    placeholder="Bilangan tetamu"
+                    required={!isNotAttending}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setPax((current) => Math.min(20, current + 1))}
+                    disabled={isNotAttending || pax >= 20}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[#e4dccb] bg-white/70 text-lg leading-none text-[#72809c] transition-colors hover:bg-white disabled:opacity-40"
+                    aria-label="Tambah tetamu"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              {!editing && (
+                <label className="block">
+                  <span className="mb-1 block font-mono text-[7px] uppercase tracking-[0.12em] text-[#9a9182]">
+                    Ucapan &amp; doa{" "}
+                    <span className="normal-case tracking-normal text-[#b0895f]">(wajib)</span>
+                  </span>
+                  <textarea
+                    value={wishes}
+                    onChange={(event) => setWishes(event.target.value)}
+                    rows={2}
+                    required
+                    minLength={3}
+                    maxLength={300}
+                    className="w-full resize-none rounded-[10px] border border-[#e4dccb] bg-white px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-[#b0a792] focus:border-[#72809c]"
+                    placeholder="Tinggalkan ucapan untuk pengantin..."
+                  />
+                  <p className="mt-1 text-[9px] leading-relaxed text-slate-400">
+                    Ucapan ini akan dipaparkan di ruangan Dari Tetamu Kami.
+                  </p>
+                </label>
+              )}
+
+              {error && (
+                <p className="rounded-[10px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600">
+                  {error}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={status === "saving"}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#72809c] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#64728e] disabled:opacity-60"
+              >
+                {status === "saving"
+                  ? "Menyimpan..."
+                  : editing
+                    ? "Simpan perubahan"
+                    : "Hantar RSVP"}
+              </button>
+
+              <p className="text-center font-serif text-[11px] italic leading-relaxed text-slate-400">
+                {editing
+                  ? "Perubahan dikemas kini pada rekod anda."
+                  : "Tiada butang tutup · wajib dihantar"}
+              </p>
+            </form>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 const InfoPopup = ({
   activeCard,
   activeInfo,
   submitted,
+  submittedEntry,
+  rsvpClosed,
   onClose,
   onSubmitted,
   onNavigate,
+  onEditRsvp,
+  onSwitchGuest,
 }: {
   activeCard?: (typeof quickCards)[number];
   activeInfo: InfoKey | null;
   submitted: boolean;
+  submittedEntry?: RsvpEntry | null;
+  rsvpClosed?: boolean;
   onClose: () => void;
-  onSubmitted: (entry: RsvpEntry) => void;
+  onSubmitted: (entry: RsvpEntry) => Promise<void>;
   onNavigate: (info: InfoKey) => void;
+  onEditRsvp?: () => void;
+  onSwitchGuest?: () => void;
 }) => (
   <AnimatePresence>
     {activeInfo && activeCard && (
@@ -1491,10 +2263,21 @@ const InfoPopup = ({
             className="overflow-y-auto overscroll-contain px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-5 [&::-webkit-scrollbar-track]:bg-transparent"
           >
             <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-slate-500">
-              {activeInfo === "photos" ? "Guest camera" : "Boarding info"}
+              {activeInfo === "photos" ? "Kamera tetamu" : "Maklumat jemputan"}
             </p>
             <h2 className="mt-2 font-display text-2xl">{activeCard.title}</h2>
-            <div className="mt-5">{renderPopup(activeInfo, submitted, onSubmitted, onNavigate)}</div>
+            <div className="mt-5">
+              {renderPopup(
+                activeInfo,
+                submitted,
+                submittedEntry,
+                onSubmitted,
+                onNavigate,
+                onEditRsvp,
+                onSwitchGuest,
+                rsvpClosed,
+              )}
+            </div>
           </div>
         </motion.div>
       </motion.div>
@@ -1510,19 +2293,35 @@ const attendanceOptions = [
 
 const RsvpForm = ({
   submitted,
+  submittedEntry,
+  closed,
   onSubmitted,
+  onEditRsvp,
+  onSwitchGuest,
 }: {
   submitted: boolean;
-  onSubmitted: (entry: RsvpEntry) => void;
+  submittedEntry?: RsvpEntry | null;
+  closed?: boolean;
+  onSubmitted: (entry: RsvpEntry) => Promise<void>;
+  onEditRsvp?: () => void;
+  onSwitchGuest?: () => void;
 }) => {
   const [name, setName] = useState("");
   const [attendance, setAttendance] = useState("Attending");
   const [pax, setPax] = useState(1);
   const [wishes, setWishes] = useState("");
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const isNotAttending = attendance === "Unable to attend";
   const attendanceLabel =
     attendance === "Attending" ? "Hadir" : attendance === "Maybe" ? "Mungkin" : "Tidak hadir";
+
+  const summaryName = submittedEntry?.name ?? name;
+  const summaryAttendance = submittedEntry?.attendance ?? attendance;
+  const summaryPax = submittedEntry?.pax ?? (isNotAttending ? 0 : pax);
+  const summaryIsNotAttending = summaryAttendance === "Unable to attend";
+  const summaryAttendanceLabel = attendanceLabelFor(summaryAttendance);
 
   const handleAttendanceChange = (value: string) => {
     setAttendance(value);
@@ -1533,6 +2332,21 @@ const RsvpForm = ({
     }
   };
 
+  if (closed && !submittedEntry) {
+    return (
+      <div className="-mx-1 rounded-[24px] bg-[#f9f7f1] p-6 text-center">
+        <p className="font-mono text-[8px] uppercase tracking-[0.22em] text-[#a29a8a]">
+          RSVP ditutup
+        </p>
+        <h3 className="mt-1 font-display text-2xl text-slate-700">Tempoh RSVP telah tamat</h3>
+        <p className="mt-2 font-serif text-sm italic leading-relaxed text-slate-500">
+          Tempoh pengesahan kehadiran berakhir pada 17 Disember 2026. Anda masih boleh melihat
+          jemputan. Untuk sebarang perubahan, sila hubungi keluarga pengantin.
+        </p>
+      </div>
+    );
+  }
+
   if (submitted) {
     return (
       <div className="-mx-1 rounded-[24px] bg-[#f9f7f1] p-5 text-center">
@@ -1540,36 +2354,59 @@ const RsvpForm = ({
           <Check className="h-6 w-6" />
         </div>
         <p className="mt-3 font-mono text-[8px] uppercase tracking-[0.22em] text-slate-400">
-          RSVP received
+          RSVP diterima
         </p>
         <h3 className="mt-1 font-display text-2xl text-slate-700">Terima kasih!</h3>
         <p className="mt-2 font-serif text-sm italic leading-relaxed text-slate-500">
-          Your seat has been noted. Your wish will appear in <b>From Our Guests</b>.
+          Kehadiran anda telah direkodkan. Ucapan anda dipaparkan di{" "}
+          <b>Dari Tetamu Kami</b>.
         </p>
 
-        {name.trim() && (
+        {summaryName.trim() && (
           <div className="mt-4 space-y-2 rounded-[14px] border border-dashed border-[#e4dccb] bg-white/60 p-3 text-left">
             <div className="flex items-start justify-between gap-3">
               <span className="font-mono text-[6.5px] uppercase tracking-[0.12em] text-slate-400">
                 Nama
               </span>
-              <span className="text-right text-xs font-medium text-slate-600">{name}</span>
+              <span className="text-right text-xs font-medium text-slate-600">{summaryName}</span>
             </div>
             <div className="flex items-center justify-between gap-3">
               <span className="font-mono text-[6.5px] uppercase tracking-[0.12em] text-slate-400">
                 Kehadiran
               </span>
-              <span className="text-xs font-medium text-slate-600">{attendanceLabel}</span>
+              <span className="text-xs font-medium text-slate-600">
+                {summaryAttendanceLabel}
+              </span>
             </div>
-            {!isNotAttending && (
+            {!summaryIsNotAttending && (
               <div className="flex items-center justify-between gap-3">
                 <span className="font-mono text-[6.5px] uppercase tracking-[0.12em] text-slate-400">
                   Bilangan tetamu
                 </span>
-                <span className="text-xs font-medium text-slate-600">{pax}</span>
+                <span className="text-xs font-medium text-slate-600">{summaryPax}</span>
               </div>
             )}
           </div>
+        )}
+
+        {onEditRsvp && (
+          <button
+            type="button"
+            onClick={onEditRsvp}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-[#d7dbea] bg-white/70 px-4 py-2.5 text-xs font-medium text-[#64728e] transition-colors hover:bg-white"
+          >
+            Kemaskini RSVP
+          </button>
+        )}
+
+        {onSwitchGuest && (
+          <button
+            type="button"
+            onClick={onSwitchGuest}
+            className="mt-3 w-full text-center font-mono text-[6px] uppercase tracking-[0.12em] text-slate-400 underline underline-offset-4"
+          >
+            Bukan anda? Isi untuk tetamu lain
+          </button>
         )}
 
         <div className="mt-4 flex items-center justify-between border-t border-dashed border-[#e4dccb] pt-2 font-mono text-[6px] uppercase tracking-[0.14em] text-slate-400">
@@ -1588,7 +2425,7 @@ const RsvpForm = ({
             Wedding pass · RSVP
           </p>
           <h3 className="mt-1 font-display text-xl text-slate-700">Sahkan kehadiran</h3>
-          <p className="mt-1 font-serif text-sm italic text-slate-500">We saved a seat for you.</p>
+          <p className="mt-1 font-serif text-sm italic text-slate-500">Kami dah sediakan tempat untuk anda.</p>
         </div>
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#e4dccb] bg-white/70 text-[#72809c]">
           <Plane className="h-4 w-4 rotate-45" />
@@ -1599,14 +2436,39 @@ const RsvpForm = ({
 
       <form
         className="space-y-3"
-        onSubmit={(event) => {
+        onSubmit={async (event) => {
           event.preventDefault();
-          onSubmitted({
-            name: name.trim() || "Guest",
-            attendance,
-            pax: isNotAttending ? 0 : Math.max(1, pax),
-            wishes: wishes.trim(),
-          });
+
+          if (wishes.trim().length < 3) {
+            setFormError(
+              "Sila tinggalkan ucapan untuk pengantin (sekurang-kurangnya 3 aksara).",
+            );
+            return;
+          }
+
+          const cooldown = getCooldownRemaining("rsvp-create");
+          if (cooldown > 0) {
+            setFormError(cooldownMessage(cooldown));
+            return;
+          }
+
+          setFormError("");
+          setSaving(true);
+
+          try {
+            await onSubmitted({
+              name: name.trim() || "Guest",
+              attendance,
+              pax: isNotAttending ? 0 : Math.max(1, pax),
+              wishes: wishes.trim(),
+            });
+            markCooldown("rsvp-create", 20000);
+          } catch (error) {
+            console.error("Failed to save RSVP:", error);
+            setFormError("RSVP gagal dihantar. Sila cuba lagi.");
+          } finally {
+            setSaving(false);
+          }
         }}
       >
         <label className="block">
@@ -1695,20 +2557,35 @@ const RsvpForm = ({
         <label className="block">
           <span className="mb-1 block font-mono text-[7px] uppercase tracking-[0.12em] text-[#9a9182]">
             Ucapan &amp; doa{" "}
-            <span className="normal-case tracking-normal text-slate-400">(pilihan)</span>
+            <span className="normal-case tracking-normal text-[#b0895f]">(wajib)</span>
           </span>
           <textarea
             value={wishes}
             onChange={(event) => setWishes(event.target.value)}
             rows={3}
+            required
+            minLength={3}
+            maxLength={300}
             className="w-full resize-none rounded-[10px] border border-[#e4dccb] bg-white px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-[#b0a792] focus:border-[#72809c]"
             placeholder="Tinggalkan ucapan untuk pengantin..."
           />
+          <p className="mt-1 text-[9px] leading-relaxed text-slate-400">
+            Ucapan ini akan dipaparkan di ruangan Dari Tetamu Kami.
+          </p>
         </label>
 
-        <button className="flex w-full items-center justify-center gap-2 rounded-full bg-[#72809c] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#64728e]">
+        {formError && (
+          <p className="rounded-[10px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600">
+            {formError}
+          </p>
+        )}
+
+        <button
+          disabled={saving}
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#72809c] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#64728e] disabled:opacity-60"
+        >
           <Send className="h-4 w-4" />
-          Hantar RSVP
+          {saving ? "Menyimpan..." : "Hantar RSVP"}
         </button>
 
         <p className="text-center font-serif text-[11px] italic leading-relaxed text-slate-400">
@@ -1727,15 +2604,19 @@ const RsvpForm = ({
 function renderPopup(
   activeInfo: InfoKey,
   submitted: boolean,
-  onSubmitted: (entry: RsvpEntry) => void,
+  submittedEntry: RsvpEntry | null | undefined,
+  onSubmitted: (entry: RsvpEntry) => Promise<void>,
   onNavigate: (info: InfoKey) => void,
+  onEditRsvp?: () => void,
+  onSwitchGuest?: () => void,
+  rsvpClosed?: boolean,
 ) {
   switch (activeInfo) {
     case "calendar":
       return (
         <div className="space-y-4 text-center">
-          <p className="font-mono text-xs uppercase tracking-[0.18em]">Thursday, 24 December 2026</p>
-          <p className="text-sm text-slate-600">12:30 PM - 4:00 PM</p>
+          <p className="font-mono text-xs uppercase tracking-[0.18em]">Khamis, 24 Disember 2026</p>
+          <p className="text-sm text-slate-600">12:30 tengah hari – 4:00 petang</p>
           <div className="grid grid-cols-2 gap-3">
             <a
               href={calendarUrl}
@@ -1743,7 +2624,7 @@ function renderPopup(
               rel="noopener noreferrer"
               className="rounded-full bg-white/70 px-4 py-3 text-sm font-medium"
             >
-              Add Event
+              Tambah Acara
             </a>
             <a
               href={calendarUrl}
@@ -1792,9 +2673,18 @@ function renderPopup(
         </div>
       );
     case "rsvp":
-      return <RsvpForm submitted={submitted} onSubmitted={onSubmitted} />;
+      return (
+        <RsvpForm
+          submitted={submitted}
+          submittedEntry={submittedEntry}
+          closed={rsvpClosed}
+          onSubmitted={onSubmitted}
+          onEditRsvp={onEditRsvp}
+          onSwitchGuest={onSwitchGuest}
+        />
+      );
     case "gallery":
-      return <MomentsGallery images={gallery} />;
+      return <MomentsGallery />;
     case "dresscode":
       return <DressCodePanel />;
     case "gift":
@@ -1822,6 +2712,9 @@ function renderPopup(
                   {contact.side}
                 </span>
                 <span className="mt-1 block font-display text-xl">{contact.name}</span>
+                <span className="mt-0.5 block font-mono text-[10px] tracking-[0.06em] text-slate-400">
+                  {contact.displayPhone}
+                </span>
               </span>
               <Phone className="h-5 w-5 text-slate-600" />
             </a>

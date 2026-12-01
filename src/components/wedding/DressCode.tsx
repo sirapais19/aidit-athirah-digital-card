@@ -4,7 +4,7 @@ import lineupImg from "@/assets/Elegant Malay Wedding Party Lineup.png";
 import guestsImg from "@/assets/Malay Wedding Guests in Elegant Attire.png";
 
 const attireNote =
-  "Wear any colour that makes you feel beautiful! Kami hanya simpan warna putih dan warna wedding squad untuk pengantin & barisan persandingan. Terima kasih kerana menjadi sebahagian daripada hari bahagia kami ♡";
+  "Pakai apa-apa warna yang anda selesa dan rasa cantik! Kami hanya simpan warna putih dan warna pasukan pengantin untuk pengantin & barisan persandingan. Terima kasih kerana menjadi sebahagian daripada hari bahagia kami ♡";
 
 const DressCodePanel = () => {
   const [noteOpen, setNoteOpen] = useState(false);
@@ -61,7 +61,7 @@ const DressCodePanel = () => {
           >
             <div className="mx-auto max-w-[300px]">
               <p className="font-mono text-[7px] uppercase tracking-[0.22em] text-white/70">
-                Nota pakaian · Attire note
+                Nota pakaian
               </p>
               <p className="mt-1 font-serif text-[11.5px] leading-relaxed text-white/95">
                 {attireNote}
