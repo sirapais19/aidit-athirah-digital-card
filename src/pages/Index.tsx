@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
 import { createUuid, trackInvitationOpen } from "@/lib/tracking";
@@ -1248,6 +1249,7 @@ const GuestWishes = ({
   const [loading, setLoading] = useState(true);
   const railRef = useRef<HTMLDivElement>(null);
   const [activeWish, setActiveWish] = useState(0);
+  const [showAllWishes, setShowAllWishes] = useState(false);
   const wishItems = wishes.slice(0, 5);
 
   useEffect(() => {
@@ -1303,7 +1305,7 @@ const GuestWishes = ({
         .select("id, name, message, created_at")
         .eq("is_visible", true)
         .order("created_at", { ascending: false })
-        .limit(20);
+        .limit(200);
 
       if (cancelled) return;
       if (error) {
@@ -1319,6 +1321,15 @@ const GuestWishes = ({
       cancelled = true;
     };
   }, [refreshKey]);
+
+  useEffect(() => {
+    if (!showAllWishes) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [showAllWishes]);
 
   return (
     <section
@@ -1444,14 +1455,27 @@ const GuestWishes = ({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={onWriteWish}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-[#d7dbea] bg-[#f4f6fb] px-4 py-2.5 text-xs font-medium text-[#64728e] transition-colors hover:bg-[#e9edf6]"
-          >
-            <Heart className="h-3.5 w-3.5" />
-            Tinggalkan ucapan
-          </button>
+          <div className="mt-4 space-y-2">
+            {wishes.length > wishItems.length && (
+              <button
+                type="button"
+                onClick={() => setShowAllWishes(true)}
+                className="flex w-full items-center justify-center gap-2 rounded-full border border-[#e4dccb] bg-[#fbf8f1] px-4 py-2.5 text-xs font-medium text-[#8d7d64] transition-colors hover:bg-[#f4efe4]"
+              >
+                <MailCheck className="h-3.5 w-3.5" />
+                Lihat semua {wishes.length} ucapan
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onWriteWish}
+              className="flex w-full items-center justify-center gap-2 rounded-full border border-[#d7dbea] bg-[#f4f6fb] px-4 py-2.5 text-xs font-medium text-[#64728e] transition-colors hover:bg-[#e9edf6]"
+            >
+              <Heart className="h-3.5 w-3.5" />
+              Tinggalkan ucapan
+            </button>
+          </div>
         </>
       ) : (
         <div className="mt-4 rounded-[4px] bg-[repeating-linear-gradient(45deg,#72809c_0_7px,#f9f7f1_7px_14px,#c9a86a_14px_21px)] p-[3px]">
@@ -1481,6 +1505,88 @@ const GuestWishes = ({
             </p>
           </div>
         </div>
+      )}
+
+      {createPortal(
+        <AnimatePresence>
+        {showAllWishes && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowAllWishes(false)}
+            className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 40 }}
+              transition={{ duration: 0.24 }}
+              onClick={(event) => event.stopPropagation()}
+              className="flex max-h-[88svh] w-full max-w-[430px] flex-col overflow-hidden rounded-t-[26px] border border-[#e4dccb] bg-[#fffdf8] sm:rounded-[26px]"
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-[#e4dccb] px-4 py-3.5">
+                <div>
+                  <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-slate-400">
+                    Buku Tetamu
+                  </p>
+                  <h3 className="mt-0.5 font-display text-xl text-slate-700">
+                    Semua Ucapan
+                  </h3>
+                  <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#a8895e]">
+                    {wishes.length} ucapan
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAllWishes(false)}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#e4dccb] bg-white text-slate-500"
+                  aria-label="Tutup senarai ucapan"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-3.5">
+                {wishes.map((wish, index) => (
+                  <article
+                    key={wish.id}
+                    className="relative rounded-[14px] border border-[#e4dccb] bg-white p-3.5 shadow-[0_8px_18px_rgba(90,95,110,0.05)]"
+                  >
+                    <p className="font-mono text-[6.5px] uppercase tracking-[0.18em] text-[#a8895e]">
+                      Postcard {String(index + 1).padStart(2, "0")}
+                    </p>
+                    <p className="mt-1 font-display text-[16px] leading-tight text-slate-700">
+                      {wish.name || "Tetamu"}
+                    </p>
+                    <p className="mt-1.5 font-serif text-[14px] italic leading-relaxed text-slate-600">
+                      “{wish.message}”
+                    </p>
+                    <p className="mt-2.5 border-t border-dashed border-[#e4dccb] pt-2 font-mono text-[6px] uppercase tracking-[0.12em] text-slate-400">
+                      {formatWishDate(wish.created_at)}
+                    </p>
+                  </article>
+                ))}
+              </div>
+
+              <div className="border-t border-[#e4dccb] px-4 py-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAllWishes(false);
+                    onWriteWish();
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-full border border-[#d7dbea] bg-[#f4f6fb] px-4 py-2.5 text-xs font-medium text-[#64728e] transition-colors hover:bg-[#e9edf6]"
+                >
+                  <Heart className="h-3.5 w-3.5" />
+                  Tinggalkan ucapan
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>,
+        document.body,
       )}
     </section>
   );

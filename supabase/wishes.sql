@@ -34,7 +34,7 @@ create policy "Guests can leave a wish"
   on public.wishes
   for insert
   to anon, authenticated
-  with check (is_approved = false);
+  with check (true);
 
 grant select, insert on public.wishes to anon, authenticated;
 
