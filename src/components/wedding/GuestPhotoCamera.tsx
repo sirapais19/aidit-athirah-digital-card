@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { Camera, Check, FlipHorizontal, Loader2, RefreshCw, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Camera, Check, FlipHorizontal, Frame, Loader2, RefreshCw, Sparkles, X } from "lucide-react";
+import { ALL_PHOTO_TEMPLATES, getPhotoTemplateById } from "@/data/photoTemplates";
+import { composePhotoWithTemplate, getTemplateOverlayUrl } from "@/lib/photoTemplateRenderer";
 
 export type PhotoFilterId =
   | "original"
@@ -58,10 +60,12 @@ const filters: Array<{ id: PhotoFilterId; name: string; css: string; swatch: str
 ];
 
 const GuestPhotoCamera = ({
+  initialTemplateId = null,
   onCapture,
   onClose,
 }: {
-  onCapture: (blob: Blob, filter: PhotoFilterId) => void;
+  initialTemplateId?: string | null;
+  onCapture: (blob: Blob, filter: PhotoFilterId, templateId: string | null) => void;
   onClose: () => void;
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -73,10 +77,23 @@ const GuestPhotoCamera = ({
 
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
   const [filter, setFilter] = useState<PhotoFilterId>("warm");
-  const [captured, setCaptured] = useState<{ blob: Blob; url: string } | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(initialTemplateId);
+  const [panelMode, setPanelMode] = useState<"filter" | "template">(
+    initialTemplateId ? "template" : "filter",
+  );
+  const [captured, setCaptured] = useState<{ rawBlob: Blob; blob: Blob; url: string } | null>(null);
   const [starting, setStarting] = useState(true);
   const [error, setError] = useState("");
   const [flash, setFlash] = useState(false);
+
+  const activeTemplate = useMemo(
+    () => getPhotoTemplateById(selectedTemplateId),
+    [selectedTemplateId],
+  );
+  const activeOverlayUrl = useMemo(
+    () => (activeTemplate ? getTemplateOverlayUrl(activeTemplate) : ""),
+    [activeTemplate],
+  );
 
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -126,7 +143,7 @@ const GuestPhotoCamera = ({
     }
   };
 
-  const setCapturedPhoto = (next: { blob: Blob; url: string } | null) => {
+  const setCapturedPhoto = (next: { rawBlob: Blob; blob: Blob; url: string } | null) => {
     if (capturedUrlRef.current) URL.revokeObjectURL(capturedUrlRef.current);
     capturedUrlRef.current = next?.url ?? null;
     setCaptured(next);
@@ -201,25 +218,39 @@ const GuestPhotoCamera = ({
     );
     context.restore();
 
-    // Small analog date stamp, just like a disposable camera.
-    const now = new Date();
-    const stamp = `'${String(now.getFullYear()).slice(-2)} ${String(now.getMonth() + 1).padStart(2, "0")} ${String(
-      now.getDate(),
-    ).padStart(2, "0")}`;
-    context.save();
-    context.font = `bold ${Math.max(14, Math.round(canvas.width * 0.028))}px "Courier New", monospace`;
-    context.textAlign = "right";
-    context.fillStyle = "#ff9a4d";
-    context.shadowColor = "rgba(120, 45, 0, 0.7)";
-    context.shadowBlur = Math.max(2, Math.round(canvas.width * 0.005));
-    context.fillText(stamp, canvas.width - canvas.width * 0.045, canvas.height - canvas.height * 0.045);
-    context.restore();
+    // Small analog date stamp when no template frame is active.
+    if (!activeTemplate) {
+      const now = new Date();
+      const stamp = `'${String(now.getFullYear()).slice(-2)} ${String(now.getMonth() + 1).padStart(2, "0")} ${String(
+        now.getDate(),
+      ).padStart(2, "0")}`;
+      context.save();
+      context.font = `bold ${Math.max(14, Math.round(canvas.width * 0.028))}px "Courier New", monospace`;
+      context.textAlign = "right";
+      context.fillStyle = "#ff9a4d";
+      context.shadowColor = "rgba(120, 45, 0, 0.7)";
+      context.shadowBlur = Math.max(2, Math.round(canvas.width * 0.005));
+      context.fillText(stamp, canvas.width - canvas.width * 0.045, canvas.height - canvas.height * 0.045);
+      context.restore();
+    }
 
     canvas.toBlob(
-      (blob) => {
-        if (!blob) return;
+      async (rawBlob) => {
+        if (!rawBlob) return;
         stopCamera();
-        setCapturedPhoto({ blob, url: URL.createObjectURL(blob) });
+        let previewBlob = rawBlob;
+        if (activeTemplate) {
+          try {
+            previewBlob = await composePhotoWithTemplate(rawBlob, activeTemplate);
+          } catch (composeError) {
+            console.warn("Failed to compose camera template:", composeError);
+          }
+        }
+        setCapturedPhoto({
+          rawBlob,
+          blob: previewBlob,
+          url: URL.createObjectURL(previewBlob),
+        });
       },
       "image/jpeg",
       0.92,
@@ -233,7 +264,7 @@ const GuestPhotoCamera = ({
 
   const handleFallbackFile = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) onCapture(file, "original");
+    if (file) onCapture(file, "original", selectedTemplateId);
   };
 
   return (
@@ -251,7 +282,7 @@ const GuestPhotoCamera = ({
         <div className="flex items-center gap-2 rounded-full border border-[#d9a45b]/60 bg-[#1a1a1a] px-4 py-1.5 shadow-inner">
           <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#f0b35f]">
-            Guest camera
+            Kamera tetamu
           </span>
         </div>
 
@@ -303,7 +334,11 @@ const GuestPhotoCamera = ({
             </button>
           </div>
         ) : (
-          <>
+          <div
+            className={`relative flex items-center justify-center overflow-hidden ${
+              activeTemplate ? "aspect-[4/5] h-full max-h-full max-w-full" : "h-full w-full"
+            }`}
+          >
             <video
               ref={videoRef}
               autoPlay
@@ -312,43 +347,116 @@ const GuestPhotoCamera = ({
               className={`h-full w-full object-cover ${facingMode === "user" ? "-scale-x-100" : ""}`}
               style={{ filter: activeFilter.css }}
             />
+            {activeOverlayUrl && (
+              <img
+                src={activeOverlayUrl}
+                alt={activeTemplate?.name || "Template"}
+                className="pointer-events-none absolute inset-0 h-full w-full object-fill"
+              />
+            )}
             {starting && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/70">
                 <Loader2 className="h-7 w-7 animate-spin text-white/80" />
               </div>
             )}
-          </>
+          </div>
         )}
 
         <canvas ref={canvasRef} className="hidden" />
       </div>
 
       {!captured && !error && (
-        <div className="z-20 mb-2 overflow-x-auto pb-1">
-          <div className="flex w-max min-w-full justify-start gap-2 px-1 py-1 sm:justify-center">
-            {filters.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setFilter(item.id)}
-                aria-pressed={filter === item.id}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all ${
-                  filter === item.id
-                    ? "border-[#e9b26f] bg-[#c9a06a] text-[#241f18] shadow-[0_0_0_2px_rgba(233,178,111,0.25)]"
-                    : "border-white/15 bg-black/50 text-white/85 hover:bg-black/70"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-4 w-4 rounded-full border border-white/40"
-                  style={{
-                    background: item.swatch,
-                    filter: item.css === "none" ? undefined : item.css,
-                  }}
-                />
-                {item.name}
-              </button>
-            ))}
+        <div className="z-20 mb-2 space-y-2">
+          <div className="flex items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPanelMode("filter")}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+                panelMode === "filter"
+                  ? "bg-white/20 text-[#f0b35f]"
+                  : "text-white/60 hover:text-white"
+              }`}
+            >
+              <Sparkles className="h-3 w-3" />
+              Filter
+            </button>
+            <button
+              type="button"
+              onClick={() => setPanelMode("template")}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+                panelMode === "template"
+                  ? "bg-white/20 text-[#f0b35f]"
+                  : "text-white/60 hover:text-white"
+              }`}
+            >
+              <Frame className="h-3 w-3" />
+              Template ({ALL_PHOTO_TEMPLATES.length})
+            </button>
+          </div>
+
+          <div className="overflow-x-auto pb-1">
+            <div className="flex w-max min-w-full justify-start gap-2 px-1 py-1 sm:justify-center">
+              {panelMode === "filter" ? (
+                filters.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setFilter(item.id)}
+                    aria-pressed={filter === item.id}
+                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all ${
+                      filter === item.id
+                        ? "border-[#e9b26f] bg-[#c9a06a] text-[#241f18] shadow-[0_0_0_2px_rgba(233,178,111,0.25)]"
+                        : "border-white/15 bg-black/50 text-white/85 hover:bg-black/70"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-4 w-4 rounded-full border border-white/40"
+                      style={{
+                        background: item.swatch,
+                        filter: item.css === "none" ? undefined : item.css,
+                      }}
+                    />
+                    {item.name}
+                  </button>
+                ))
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTemplateId(null)}
+                    aria-pressed={!selectedTemplateId}
+                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all ${
+                      !selectedTemplateId
+                        ? "border-[#e9b26f] bg-[#c9a06a] text-[#241f18] shadow-[0_0_0_2px_rgba(233,178,111,0.25)]"
+                        : "border-white/15 bg-black/50 text-white/85 hover:bg-black/70"
+                    }`}
+                  >
+                    Tiada Bingkai
+                  </button>
+                  {ALL_PHOTO_TEMPLATES.map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => setSelectedTemplateId(tpl.id)}
+                      aria-pressed={selectedTemplateId === tpl.id}
+                      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all ${
+                        selectedTemplateId === tpl.id
+                          ? "border-[#e9b26f] bg-[#c9a06a] text-[#241f18] shadow-[0_0_0_2px_rgba(233,178,111,0.25)]"
+                          : "border-white/15 bg-black/50 text-white/85 hover:bg-black/70"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 rounded-full border border-white/40"
+                        style={{ background: tpl.accent }}
+                      />
+                      {tpl.name}
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -366,7 +474,7 @@ const GuestPhotoCamera = ({
             </button>
             <button
               type="button"
-              onClick={() => onCapture(captured.blob, filter)}
+              onClick={() => onCapture(captured.rawBlob, filter, selectedTemplateId)}
               className="flex items-center gap-2 rounded-2xl bg-[#c9a06a] px-8 py-3 text-sm font-bold text-[#241f18] shadow-xl active:scale-95"
             >
               <Check className="h-4 w-4" />
@@ -385,7 +493,7 @@ const GuestPhotoCamera = ({
               <span className="h-full w-full rounded-full border-2 border-white/60 bg-[#c9a06a] shadow-inner" />
             </button>
             <span className="font-mono text-[10px] uppercase tracking-wider text-white/50">
-              {activeFilter.name}
+              {activeTemplate ? `${activeFilter.name} · ${activeTemplate.name}` : activeFilter.name}
             </span>
           </div>
         ) : null}

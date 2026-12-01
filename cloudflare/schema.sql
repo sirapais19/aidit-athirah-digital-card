@@ -4,8 +4,20 @@ CREATE TABLE IF NOT EXISTS guest_photos (
   guest_name TEXT,
   message TEXT,
   image_key TEXT NOT NULL,
+  is_visible INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE INDEX IF NOT EXISTS guest_photos_created_at_idx
   ON guest_photos (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS guest_photo_likes (
+  id TEXT PRIMARY KEY,
+  photo_id TEXT NOT NULL,
+  visitor_id TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(photo_id, visitor_id)
+);
+
+CREATE INDEX IF NOT EXISTS guest_photo_likes_photo_idx
+  ON guest_photo_likes (photo_id);

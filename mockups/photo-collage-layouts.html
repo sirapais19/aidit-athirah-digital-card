@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Layout collage gambar tetamu — mockup</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@400;500;600&family=Playfair+Display:wght@400;500;600&family=Source+Code+Pro:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        padding: 32px 18px 60px;
+        background:
+          radial-gradient(circle at 12% 0%, #f6f8fc, transparent 42%),
+          radial-gradient(circle at 88% 8%, rgba(114, 128, 156, 0.16), transparent 34%),
+          linear-gradient(180deg, #eef0f4, #f7f3ed);
+        font-family: "Montserrat", sans-serif;
+        color: #334155;
+      }
+
+      .head { max-width: 1120px; margin: 0 auto 26px; text-align: center; }
+      .head .eyebrow {
+        margin: 0;
+        font-family: "Source Code Pro", monospace;
+        font-size: 10px;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: #8b95ab;
+      }
+      .head h1 {
+        margin: 10px 0 8px;
+        font-family: "Playfair Display", serif;
+        font-weight: 500;
+        font-size: 31px;
+        color: #44506b;
+      }
+      .head p {
+        margin: 0 auto;
+        max-width: 680px;
+        font-family: "Cormorant Garamond", serif;
+        font-size: 17px;
+        line-height: 1.5;
+        color: #6d7689;
+      }
+      .head p b { color: #4b566e; }
+
+      .section-title {
+        max-width: 1120px;
+        margin: 34px auto 16px;
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .section-title h2 {
+        margin: 0;
+        font-family: "Playfair Display", serif;
+        font-weight: 500;
+        font-size: 22px;
+        color: #44506b;
+      }
+      .section-title span {
+        font-family: "Source Code Pro", monospace;
+        font-size: 8px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #94a0b8;
+      }
+
+      /* ---------- layout grid ---------- */
+      .layouts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 28px 24px;
+        max-width: 1120px;
+        margin: 0 auto;
+      }
+
+      .option { min-width: 0; }
+
+      .option-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .num {
+        flex: 0 0 32px;
+        height: 32px;
+        border-radius: 10px;
+        background: #72809c;
+        color: #f9f7f1;
+        font-family: "Source Code Pro", monospace;
+        font-size: 11px;
+        display: grid;
+        place-items: center;
+      }
+      .option-head h3 {
+        margin: 2px 0 0;
+        font-family: "Playfair Display", serif;
+        font-weight: 500;
+        font-size: 17px;
+        color: #44506b;
+      }
+      .tag {
+        display: inline-block;
+        margin-top: 4px;
+        font-family: "Source Code Pro", monospace;
+        font-size: 7px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #a8895e;
+        background: rgba(201, 168, 106, 0.14);
+        border: 1px solid rgba(201, 168, 106, 0.32);
+        border-radius: 999px;
+        padding: 2px 7px;
+      }
+
+      /* ---------- phone ---------- */
+      .phone {
+        padding: 9px;
+        border-radius: 38px;
+        background: linear-gradient(180deg, #d3dae8, #b9c4da);
+        box-shadow: 0 22px 46px rgba(55, 66, 92, 0.22);
+      }
+      .screen {
+        position: relative;
+        padding: 16px 14px;
+        border-radius: 29px;
+        background: radial-gradient(circle at 18% 0%, #f7f8fc, #e9edf4 55%, #e4e9f3);
+        min-height: 500px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+      .topbar .brand {
+        font-family: "Playfair Display", serif;
+        font-size: 13px;
+        color: #4b566e;
+      }
+      .topbar .pill {
+        font-family: "Source Code Pro", monospace;
+        font-size: 6px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8b95ab;
+        border: 1px solid #dfe5f1;
+        background: rgba(255, 255, 255, 0.7);
+        border-radius: 999px;
+        padding: 4px 8px;
+      }
+
+      .frame {
+        padding: 11px;
+        border-radius: 18px;
+        border: 1px solid #e4dccb;
+        background: #faf7f0;
+        box-shadow: 0 12px 28px rgba(80, 88, 110, 0.1);
+      }
+
+      .collage {
+        display: grid;
+        gap: 5px;
+        aspect-ratio: 4 / 5;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #e9e2d3;
+      }
+      .collage img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .duo { grid-template-columns: 1fr 1fr; }
+      .duo-stack { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+      .grid4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+      .filmstrip { grid-template-columns: 1fr 1fr 1fr; }
+      .mosaic {
+        grid-template-columns: 1.45fr 0.8fr;
+        grid-template-rows: 1fr 1fr;
+      }
+      .mosaic img:first-child { grid-row: span 2; }
+      .grid9 {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        gap: 3px;
+      }
+
+      /* polaroid stack */
+      .stack {
+        position: relative;
+        aspect-ratio: 4 / 5;
+        border-radius: 12px;
+        background: linear-gradient(160deg, #ece5d7, #dcd3c1);
+        overflow: hidden;
+      }
+      .pola {
+        position: absolute;
+        width: 60%;
+        padding: 4px 4px 16px;
+        background: #fff;
+        border-radius: 3px;
+        box-shadow: 0 10px 22px rgba(30, 41, 59, 0.22);
+      }
+      .pola img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        object-fit: cover;
+        border-radius: 2px;
+      }
+      .pola span {
+        display: block;
+        margin-top: 3px;
+        text-align: center;
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 8px;
+        color: #64748b;
+      }
+      .p1 { left: 8%; top: 12%; transform: rotate(-7deg); }
+      .p2 { right: 8%; top: 22%; transform: rotate(6deg); }
+      .p3 { left: 20%; top: 48%; transform: rotate(-2deg); }
+
+      .f-caption {
+        margin-top: 9px;
+        text-align: center;
+      }
+      .f-caption b {
+        display: block;
+        font-family: "Playfair Display", serif;
+        font-weight: 500;
+        font-size: 13px;
+        color: #4b566e;
+      }
+      .f-caption small {
+        display: block;
+        margin-top: 2px;
+        font-family: "Source Code Pro", monospace;
+        font-size: 6px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #94a3b8;
+      }
+
+      .why {
+        margin: 11px 2px 0;
+        font-family: "Cormorant Garamond", serif;
+        font-size: 14.5px;
+        line-height: 1.45;
+        color: #6d7689;
+      }
+      .why b {
+        font-family: "Montserrat", sans-serif;
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #5f6c88;
+      }
+      .pc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+      .pro, .con {
+        font-size: 8.5px;
+        border-radius: 999px;
+        padding: 3px 8px;
+        font-family: "Montserrat", sans-serif;
+      }
+      .pro { background: #eef6f0; color: #3f7d58; border: 1px solid #cfe6d8; }
+      .con { background: #fdf3e7; color: #9a6b33; border: 1px solid #f0dcc0; }
+
+      /* ---------- flow ---------- */
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 24px;
+        max-width: 1120px;
+        margin: 0 auto;
+      }
+      .flow .screen { min-height: 540px; }
+
+      .step-label {
+        font-family: "Source Code Pro", monospace;
+        font-size: 7px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #94a0b8;
+        margin: 0 0 8px;
+      }
+      .sheet-title {
+        margin: 0;
+        font-family: "Playfair Display", serif;
+        font-weight: 500;
+        font-size: 19px;
+        color: #44506b;
+      }
+      .sheet-sub {
+        margin: 3px 0 0;
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 13px;
+        color: #6d7689;
+      }
+
+      .layout-picker {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .layout-card {
+        border: 1px solid #e4dccb;
+        background: #fffdf8;
+        border-radius: 12px;
+        padding: 8px;
+        text-align: center;
+      }
+      .layout-card.on {
+        border-color: #72809c;
+        box-shadow: 0 0 0 2px rgba(114, 128, 156, 0.2);
+      }
+      .mini {
+        display: grid;
+        gap: 2px;
+        height: 64px;
+        border-radius: 6px;
+        overflow: hidden;
+        background: #e9e2d3;
+      }
+      .mini i { display: block; background: #b9c4da; }
+      .mini.duo { grid-template-columns: 1fr 1fr; }
+      .mini.grid4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+      .mini.film { grid-template-columns: 1fr 1fr 1fr; }
+      .mini.mos { grid-template-columns: 1.4fr 0.8fr; grid-template-rows: 1fr 1fr; }
+      .mini.mos i:first-child { grid-row: span 2; }
+      .mini.nine { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
+      .mini i:nth-child(2n) { background: #c9a86a; opacity: 0.55; }
+      .mini i:nth-child(3n) { background: #72809c; opacity: 0.55; }
+      .layout-card p {
+        margin: 6px 0 0;
+        font-family: "Montserrat", sans-serif;
+        font-size: 8.5px;
+        color: #64728e;
+      }
+
+      .photo-picker {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
+        margin-top: 12px;
+      }
+      .pick-photo {
+        position: relative;
+        aspect-ratio: 1 / 1;
+        border-radius: 6px;
+        overflow: hidden;
+        background: #e9e2d3;
+      }
+      .pick-photo img { width: 100%; height: 100%; object-fit: cover; }
+      .pick-photo .num-badge {
+        position: absolute;
+        right: 3px;
+        top: 3px;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #72809c;
+        color: #fff;
+        font-family: "Source Code Pro", monospace;
+        font-size: 6px;
+        display: grid;
+        place-items: center;
+        border: 1px solid #fff;
+      }
+      .pick-photo.unselected { opacity: 0.45; }
+      .pick-photo.unselected::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: rgba(249, 247, 241, 0.35);
+      }
+
+      .preview-note {
+        margin-top: 10px;
+        text-align: center;
+        font-family: "Source Code Pro", monospace;
+        font-size: 7px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #94a3b8;
+      }
+      .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        margin-top: 10px;
+        border-radius: 999px;
+        background: #72809c;
+        color: #fff;
+        padding: 10px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 11px;
+        font-weight: 500;
+      }
+      .btn.ghost {
+        background: transparent;
+        color: #64728e;
+        border: 1px solid #d7dbea;
+      }
+
+      .bottombar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 12px;
+        padding: 8px 12px;
+        border: 1px solid #e4dccb;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.85);
+      }
+      .bottombar span {
+        font-family: "Source Code Pro", monospace;
+        font-size: 6.5px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #64728e;
+      }
+      .bottombar b {
+        font-family: "Montserrat", sans-serif;
+        font-size: 9px;
+        color: #44506b;
+      }
+
+      .legend {
+        max-width: 900px;
+        margin: 36px auto 0;
+        padding: 18px 20px;
+        border-radius: 18px;
+        border: 1px solid #dfe5f1;
+        background: rgba(255, 255, 255, 0.7);
+        font-family: "Cormorant Garamond", serif;
+        font-size: 15.5px;
+        line-height: 1.55;
+        color: #5f6c88;
+      }
+      .legend b {
+        font-family: "Montserrat", sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #72809c;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header class="head">
+      <p class="eyebrow">Mockup · layout collage</p>
+      <h1>6 layout gambar gaya Instagram</h1>
+      <p>
+        Setiap layout menggabungkan <b>2–9 gambar</b> tetamu jadi satu template 4:5.
+        Nanti tetamu pilih layout, pilih gambar, preview, kemudian hantar satu gambar collage.
+      </p>
+    </header>
+
+    <div class="section-title">
+      <h2>Pilihan layout</h2>
+      <span>2 → 9 gambar</span>
+    </div>
+
+    <main class="layouts">
+      <!-- 01 Duo -->
+      <article class="option">
+        <div class="option-head">
+          <span class="num">01</span>
+          <div>
+            <h3>Duo</h3>
+            <span class="tag">2 gambar</span>
+          </div>
+        </div>
+        <div class="phone">
+          <div class="screen">
+            <div class="topbar">
+              <span class="brand">Wedding Photobooth</span>
+              <span class="pill">Duo</span>
+            </div>
+            <div class="frame">
+              <div class="collage duo">
+                <img src="../src/assets/moment-1.jpeg" alt="Moment 1" />
+                <img src="../src/assets/moment-3.jpeg" alt="Moment 3" />
+              </div>
+              <div class="f-caption">
+                <b>Aidit &amp; Athirah</b>
+                <small>24 · 12 · 2026</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="why">
+          <b>Sesuai untuk:</b> dua gambar side-by-side — contoh “before &amp; after” atau dua
+          tetamu dalam satu frame.
+        </p>
+        <div class="pc">
+          <span class="pro">✔ Simple &amp; cepat</span>
+          <span class="con">✕ Gambar jadi lebih kecil</span>
+        </div>
+      </article>
+
+      <!-- 02 Grid 4 -->
+      <article class="option">
+        <div class="option-head">
+          <span class="num">02</span>
+          <div>
+            <h3>Grid 4</h3>
+            <span class="tag">4 gambar</span>
+          </div>
+        </div>
+        <div class="phone">
+          <div class="screen">
+            <div class="topbar">
+              <span class="brand">Wedding Photobooth</span>
+              <span class="pill">Grid 4</span>
+            </div>
+            <div class="frame">
+              <div class="collage grid4">
+                <img src="../src/assets/moment-2.jpeg" alt="Moment 2" />
+                <img src="../src/assets/moment-4.jpeg" alt="Moment 4" />
+                <img src="../src/assets/moment-5.jpeg" alt="Moment 5" />
+                <img src="../src/assets/moment-6.jpeg" alt="Moment 6" />
+              </div>
+              <div class="f-caption">
+                <b>Aidit &amp; Athirah</b>
+                <small>24 · 12 · 2026</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="why">
+          <b>Sesuai untuk:</b> 4 gambar kecil yang bercerita — paling dekat dengan feed Instagram.
+        </p>
+        <div class="pc">
+          <span class="pro">✔ Rasa “feed”</span>
+          <span class="con">✕ Perlu pilih 4 gambar</span>
+        </div>
+      </article>
+
+      <!-- 03 Filmstrip -->
+      <article class="option">
+        <div class="option-head">
+          <span class="num">03</span>
+          <div>
+            <h3>Filmstrip</h3>
+            <span class="tag">3 gambar</span>
+          </div>
+        </div>
+        <div class="phone">
+          <div class="screen">
+            <div class="topbar">
+              <span class="brand">Wedding Photobooth</span>
+              <span class="pill">Filmstrip</span>
+            </div>
+            <div class="frame">
+              <div class="collage filmstrip">
+                <img src="../src/assets/moment-7.jpeg" alt="Moment 7" />
+                <img src="../src/assets/moment-8.jpeg" alt="Moment 8" />
+                <img src="../src/assets/moment-9.jpeg" alt="Moment 9" />
+              </div>
+              <div class="f-caption">
+                <b>Aidit &amp; Athirah</b>
+                <small>24 · 12 · 2026</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="why">
+          <b>Sesuai untuk:</b> 3 gambar menegak — macam filem 35mm atau photobooth lama.
+        </p>
+        <div class="pc">
+          <span class="pro">✔ Vintage &amp; unik</span>
+          <span class="con">✕ Gambar tinggi &amp; nipis</span>
+        </div>
+      </article>
+
+      <!-- 04 Mosaic -->
+      <article class="option">
+        <div class="option-head">
+          <span class="num">04</span>
+          <div>
+            <h3>Mosaic</h3>
+            <span class="tag">3 gambar</span>
+          </div>
+        </div>
+        <div class="phone">
+          <div class="screen">
+            <div class="topbar">
+              <span class="brand">Wedding Photobooth</span>
+              <span class="pill">Mosaic</span>
+            </div>
+            <div class="frame">
+              <div class="collage mosaic">
+                <img src="../src/assets/moment-10.jpeg" alt="Moment 10" />
+                <img src="../src/assets/moment-11.jpeg" alt="Moment 11" />
+                <img src="../src/assets/moment-12.jpeg" alt="Moment 12" />
+              </div>
+              <div class="f-caption">
+                <b>Aidit &amp; Athirah</b>
+                <small>24 · 12 · 2026</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="why">
+          <b>Sesuai untuk:</b> satu gambar utama + dua gambar sokongan. Sesuai letak gambar
+          pengantin besar.
+        </p>
+        <div class="pc">
+          <span class="pro">✔ Ada “hero” photo</span>
+          <span class="con">✕ Layout lebih kompleks</span>
+        </div>
+      </article>
+
+      <!-- 05 Grid 9 -->
+      <article class="option">
+        <div class="option-head">
+          <span class="num">05</span>
+          <div>
+            <h3>Grid 9</h3>
+            <span class="tag">9 gambar</span>
+          </div>
+        </div>
+        <div class="phone">
+          <div class="screen">
+            <div class="topbar">
+              <span class="brand">Wedding Photobooth</span>
+              <span class="pill">Grid 9</span>
+            </div>
+            <div class="frame">
+              <div class="collage grid9">
+                <img src="../src/assets/moment-1.jpeg" alt="Moment 1" />
+                <img src="../src/assets/moment-2.jpeg" alt="Moment 2" />
+                <img src="../src/assets/moment-3.jpeg" alt="Moment 3" />
+                <img src="../src/assets/moment-4.jpeg" alt="Moment 4" />
+                <img src="../src/assets/moment-5.jpeg" alt="Moment 5" />
+                <img src="../src/assets/moment-6.jpeg" alt="Moment 6" />
+                <img src="../src/assets/moment-7.jpeg" alt="Moment 7" />
+                <img src="../src/assets/moment-8.jpeg" alt="Moment 8" />
+                <img src="../src/assets/moment-9.jpeg" alt="Moment 9" />
+              </div>
+              <div class="f-caption">
+                <b>Aidit &amp; Athirah</b>
+                <small>24 · 12 · 2026</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="why">
+          <b>Sesuai untuk:</b> 9 gambar — recap penuh majlis. Paling “Instagram explore grid”.
+        </p>
+        <div class="pc">
+          <span class="pro">✔ Recap lengkap</span>
+          <span class="con">✕ Gambar sangat kecil</span>
+        </div>
+      </article>
+
+      <!-- 06 Polaroid stack -->
+      <article class="option">
+        <div class="option-head">
+          <span class="num">06</span>
+          <div>
+            <h3>Polaroid Stack</h3>
+            <span class="tag">2–3 gambar</span>
+          </div>
+        </div>
+        <div class="phone">
+          <div class="screen">
+            <div class="topbar">
+              <span class="brand">Wedding Photobooth</span>
+              <span class="pill">Polaroid</span>
+            </div>
+            <div class="frame">
+              <div class="stack">
+                <div class="pola p1">
+                  <img src="../src/assets/moment-13.jpeg" alt="Polaroid 1" />
+                  <span>the promise</span>
+                </div>
+                <div class="pola p2">
+                  <img src="../src/assets/moment-13b.jpeg" alt="Polaroid 2" />
+                  <span>with love</span>
+                </div>
+                <div class="pola p3">
+                  <img src="../src/assets/moment-14.jpeg" alt="Polaroid 3" />
+                  <span>24.12.26</span>
+                </div>
+              </div>
+              <div class="f-caption">
+                <b>Aidit &amp; Athirah</b>
+                <small>24 · 12 · 2026</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="why">
+          <b>Sesuai untuk:</b> 2–3 gambar bertindih — rasa scrapbook / meja kenangan.
+        </p>
+        <div class="pc">
+          <span class="pro">✔ Paling “handmade”</span>
+          <span class="con">✕ Layout perlu drag/atur</span>
+        </div>
+      </article>
+    </main>
+
+    <div class="section-title">
+      <h2>Aliran tetamu</h2>
+      <span>Pilih layout → pilih gambar → preview → hantar</span>
+    </div>
+
+    <div class="flow">
+      <!-- Step 1 -->
+      <article>
+        <p class="step-label">Langkah 1 · Pilih layout</p>
+        <div class="phone">
+          <div class="screen">
+            <p class="sheet-title">Pilih layout</p>
+            <p class="sheet-sub">Berapa gambar anda nak masukkan?</p>
+
+            <div class="layout-picker">
+              <div class="layout-card on">
+                <div class="mini duo"><i></i><i></i></div>
+                <p>Duo · 2</p>
+              </div>
+              <div class="layout-card">
+                <div class="mini grid4"><i></i><i></i><i></i><i></i></div>
+                <p>Grid 4</p>
+              </div>
+              <div class="layout-card">
+                <div class="mini film"><i></i><i></i><i></i></div>
+                <p>Filmstrip · 3</p>
+              </div>
+              <div class="layout-card">
+                <div class="mini mos"><i></i><i></i><i></i></div>
+                <p>Mosaic · 3</p>
+              </div>
+              <div class="layout-card">
+                <div class="mini nine">
+                  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </div>
+                <p>Grid 9</p>
+              </div>
+              <div class="layout-card">
+                <div class="mini duo"><i></i><i></i></div>
+                <p>Polaroid</p>
+              </div>
+            </div>
+
+            <div class="bottombar">
+              <span>Layout dipilih</span>
+              <b>Duo · 2 gambar</b>
+            </div>
+            <div class="btn">Seterusnya · Pilih gambar</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Step 2 -->
+      <article>
+        <p class="step-label">Langkah 2 · Pilih gambar</p>
+        <div class="phone">
+          <div class="screen">
+            <p class="sheet-title">Pilih 2 gambar</p>
+            <p class="sheet-sub">Susunan ikut urutan pilih.</p>
+
+            <div class="photo-picker">
+              <div class="pick-photo">
+                <img src="../src/assets/moment-1.jpeg" alt="Pilihan 1" />
+                <span class="num-badge">1</span>
+              </div>
+              <div class="pick-photo unselected">
+                <img src="../src/assets/moment-2.jpeg" alt="Pilihan 2" />
+              </div>
+              <div class="pick-photo">
+                <img src="../src/assets/moment-3.jpeg" alt="Pilihan 3" />
+                <span class="num-badge">2</span>
+              </div>
+              <div class="pick-photo unselected">
+                <img src="../src/assets/moment-4.jpeg" alt="Pilihan 4" />
+              </div>
+              <div class="pick-photo unselected">
+                <img src="../src/assets/moment-5.jpeg" alt="Pilihan 5" />
+              </div>
+              <div class="pick-photo unselected">
+                <img src="../src/assets/moment-6.jpeg" alt="Pilihan 6" />
+              </div>
+            </div>
+
+            <div class="bottombar">
+              <span>Dipilih</span>
+              <b>2 / 2 gambar</b>
+            </div>
+            <div class="btn">Preview collage</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Step 3 -->
+      <article>
+        <p class="step-label">Langkah 3 · Preview &amp; hantar</p>
+        <div class="phone">
+          <div class="screen">
+            <p class="sheet-title">Preview</p>
+            <p class="sheet-sub">Tekan hantar untuk masukkan ke galeri.</p>
+
+            <div class="frame" style="margin-top: 10px;">
+              <div class="collage duo">
+                <img src="../src/assets/moment-1.jpeg" alt="Preview 1" />
+                <img src="../src/assets/moment-3.jpeg" alt="Preview 2" />
+              </div>
+              <div class="f-caption">
+                <b>Aidit &amp; Athirah</b>
+                <small>24 · 12 · 2026</small>
+              </div>
+            </div>
+
+            <p class="preview-note">Satu gambar collage akan dihantar</p>
+            <div class="btn">Hantar ke galeri</div>
+            <div class="btn ghost">Tukar layout</div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="legend">
+      <b>Cadangan</b><br />
+      Mula dengan <b>Duo, Grid 4, Filmstrip dan Mosaic</b> dulu — empat layout ini sudah cukup
+      rasa “Instagram” tanpa flow terlalu rumit. Grid 9 dan Polaroid boleh tambah kemudian.
+      <br /><br />
+      <b>Teknikal:</b> template kena sokong `photoBoxes: PhotoBox[]` (bukan satu `photoBox`),
+      dan composer terima `Blob[]`. Preview dibuat dari semua gambar, kemudian upload hanya
+      satu gambar collage.
+    </div>
+  </body>
+</html>

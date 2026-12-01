@@ -4,11 +4,11 @@
 //  time   : masa mula event, contoh "11:00"
 //  timeEnd: (optional) masa tamat, contoh "10:00" — kalau ada,
 //           masa akan disusun bertindih (mula di atas, tamat di bawah)
-//  period : "AM" atau "PM"
+//  period : "PG" (pagi) atau "PTG" (petang)
 //  title  : tajuk event
 //  detail : ayat kecil di bawah tajuk
-//  gate   : lokasi / gate
-//  seat   : untuk siapa / seat
+//  gate   : lokasi / pintu
+//  seat   : untuk siapa / tempat
 //
 //  Nak tambah event baru? Copy satu block { ... } di bawah
 //  dan letak dalam array weddingTimelineEvents.
@@ -17,7 +17,7 @@
 export type WeddingTimelineEvent = {
   time: string;
   timeEnd?: string;
-  period: "AM" | "PM";
+  period: "PG" | "PTG";
   title: string;
   detail: string;
   gate: string;
@@ -26,65 +26,62 @@ export type WeddingTimelineEvent = {
 
 export const timelineFlightCode = "AA241226";
 
-
 export const weddingTimelineEvents: WeddingTimelineEvent[] = [
   {
     time: "9:00",
     timeEnd: "10:00",
-    period: "AM",
-    title: "Akad Nikah Ceremony",
-    detail: "A private ceremony exclusively for immediate family.",
+    period: "PG",
+    title: "Majlis Akad Nikah",
+    detail: "Majlis tertutup khas untuk keluarga terdekat sahaja.",
     gate: "Moara Hall",
-    seat: "Family Only",
+    seat: "Keluarga Sahaja",
   },
   {
     time: "12:00",
-    period: "PM",
-    title: "Bride & Groom Arrival",
-    detail: "The newlyweds arrive with a traditional wedding procession (Berarak), followed by a prayer.",
-    gate: "Main Entrance",
-    seat: "All Guests",
+    period: "PTG",
+    title: "Ketibaan Pengantin",
+    detail: "Pengantin tiba dengan perarakan tradisional (berarak), diikuti doa.",
+    gate: "Pintu Utama",
+    seat: "Semua Tetamu",
   },
   {
     time: "12:30",
-    period: "PM",
-    title: "Guest Arrival",
-    detail: "Guests are welcome to arrive, register, and get seated before the celebration begins.",
+    period: "PTG",
+    title: "Ketibaan Tetamu",
+    detail: "Tetamu dijemput hadir, mendaftar dan mengambil tempat sebelum majlis bermula.",
     gate: "Moara Hall",
-    seat: "All Guests",
+    seat: "Semua Tetamu",
   },
- 
   {
     time: "12:45",
-    period: "PM",
-    title: "Family Portrait Session",
-    detail: "Photographs with parents, siblings and the extended families of both sides.",
-    gate: "Photo Area",
-    seat: "Family",
+    period: "PTG",
+    title: "Sesi Bergambar Keluarga",
+    detail: "Bergambar bersama ibu bapa, adik-beradik dan keluarga besar kedua-dua pihak.",
+    gate: "Ruang Bergambar",
+    seat: "Keluarga",
   },
   {
     time: "1:15",
-    period: "PM",
-    title: "Lunch Reception",
-    detail: "Guests are invited to enjoy the meal that has been prepared.",
-    gate: "Dining Hall",
-    seat: "All Guests",
+    period: "PTG",
+    title: "Jamuan Makan",
+    detail: "Tetamu dijemput menikmati hidangan yang telah disediakan.",
+    gate: "Dewan Makan",
+    seat: "Semua Tetamu",
   },
   {
     time: "1:45",
-    period: "PM",
-    title: "Free & Easy Session",
-    detail: "Mingle, take photos and spend time with the newlyweds and other guests.",
-    gate: "Main Hall",
-    seat: "All Guests",
+    period: "PTG",
+    title: "Sesi Bebas",
+    detail: "Beramah mesra, bergambar dan luangkan masa bersama pengantin serta tetamu lain.",
+    gate: "Dewan Utama",
+    seat: "Semua Tetamu",
   },
   {
     time: "4:30",
-    period: "PM",
-    title: "Reception Ends",
-    detail: "Thank you for your presence and prayers. Safe travels home.",
+    period: "PTG",
+    title: "Majlis Tamat",
+    detail: "Terima kasih atas kehadiran dan doa restu. Selamat pulang.",
     gate: "Moara Hall",
-    seat: "Forever",
+    seat: "Selamanya",
   },
 ];
-

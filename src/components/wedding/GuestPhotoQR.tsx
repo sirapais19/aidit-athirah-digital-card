@@ -32,7 +32,7 @@ const GuestPhotoQR = () => {
   return (
     <div className="space-y-4 text-center">
       <p className="text-sm leading-relaxed text-slate-600">
-        Imbas QR ini untuk buka kamera guest, ambil gambar atau pilih dari galeri telefon anda.
+        Imbas QR ini untuk buka kamera tetamu, ambil gambar atau pilih dari galeri telefon anda.
       </p>
 
       <div
@@ -69,7 +69,7 @@ const GuestPhotoQR = () => {
           className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white/75 px-3 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-white"
         >
           <ExternalLink className="h-3.5 w-3.5" />
-          Buka page
+          Buka halaman
         </a>
       </div>
 
