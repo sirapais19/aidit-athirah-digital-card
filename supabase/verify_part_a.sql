@@ -68,6 +68,31 @@ with checks as (
     where n.nspname = 'public' and p.proname = 'update_rsvp_entry'
   )
 
+  union all select 'Function', 'create_rsvp_entry', 'supabase/rsvp_wish_link.sql'
+  where not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'create_rsvp_entry'
+  )
+
+  union all select 'Function', 'update_rsvp_entry_v2', 'supabase/rsvp_wish_link.sql'
+  where not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'update_rsvp_entry_v2'
+  )
+
+  union all select 'Function', 'lookup_rsvp_by_name', 'supabase/rsvp_lookup.sql'
+  where not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'lookup_rsvp_by_name'
+  )
+
+  union all select 'Function', 'create_rsvp_entry (hanya 1 signature)',
+         'supabase/rate_limits.sql (run semula)'
+  where (
+    select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'create_rsvp_entry'
+  ) > 1
+
   union all select 'Function', 'toggle_journey_like', 'supabase/journey_interactions.sql'
   where not exists (
     select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -93,12 +118,61 @@ with checks as (
     where schemaname = 'public' and tablename = 'rsvp_entries' and cmd = 'INSERT'
   )
 
+  union all select 'Policy', 'donation_confirmations insert', 'supabase/privacy_hardening.sql'
+  where not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'donation_confirmations' and cmd = 'INSERT'
+  )
+
+  union all select 'Policy', 'gift_reservations insert', 'supabase/privacy_hardening.sql'
+  where not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'gift_reservations' and cmd = 'INSERT'
+  )
+
+  -- ---- Privileges (selepas privacy_hardening.sql) -------------------------
+  union all select 'Privilege', 'anon tiada SELECT donation_confirmations',
+         'supabase/privacy_hardening.sql'
+  where has_table_privilege('anon', 'public.donation_confirmations', 'SELECT')
+
+  union all select 'Privilege', 'anon tiada SELECT gift_reservations',
+         'supabase/privacy_hardening.sql'
+  where has_table_privilege('anon', 'public.gift_reservations', 'SELECT')
+
   -- ---- Columns ------------------------------------------------------------
   union all select 'Column', 'gift_reservations.tracking_code', 'supabase/gift_tracking.sql'
   where not exists (
     select 1 from information_schema.columns
     where table_schema = 'public' and table_name = 'gift_reservations'
       and column_name = 'tracking_code'
+  )
+
+  union all select 'Column', 'rsvp_entries.wish_id', 'supabase/rsvp_wish_link.sql'
+  where not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'rsvp_entries'
+      and column_name = 'wish_id'
+  )
+
+  union all select 'Column', 'wishes.source', 'supabase/rsvp_wish_link.sql'
+  where not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'wishes'
+      and column_name = 'source'
+  )
+
+  union all select 'Column', 'wishes.visitor_id', 'supabase/rate_limits.sql'
+  where not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'wishes'
+      and column_name = 'visitor_id'
+  )
+
+  union all select 'Column', 'rsvp_entries.visitor_id', 'supabase/rate_limits.sql'
+  where not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'rsvp_entries'
+      and column_name = 'visitor_id'
   )
 
   -- ---- Trigger ------------------------------------------------------------
@@ -110,6 +184,34 @@ with checks as (
     join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relname = 'journey_comments'
       and t.tgname = 'journey_comment_rate_limit'
+  )
+
+  union all select 'Trigger', 'rsvp_entries.rsvp_entries_require_wish',
+         'supabase/rsvp_entries_wish_guard.sql'
+  where not exists (
+    select 1 from pg_trigger t
+    join pg_class c on c.oid = t.tgrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relname = 'rsvp_entries'
+      and t.tgname = 'rsvp_entries_require_wish'
+  )
+
+  union all select 'Trigger', 'wishes.wish_rate_limit', 'supabase/rate_limits.sql'
+  where not exists (
+    select 1 from pg_trigger t
+    join pg_class c on c.oid = t.tgrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relname = 'wishes'
+      and t.tgname = 'wish_rate_limit'
+  )
+
+  union all select 'Trigger', 'rsvp_entries.rsvp_rate_limit', 'supabase/rate_limits.sql'
+  where not exists (
+    select 1 from pg_trigger t
+    join pg_class c on c.oid = t.tgrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relname = 'rsvp_entries'
+      and t.tgname = 'rsvp_rate_limit'
   )
 )
 select bahagian, item, 'TIADA — run ' || fail as status

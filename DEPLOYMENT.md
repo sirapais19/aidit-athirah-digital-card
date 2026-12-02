@@ -40,11 +40,16 @@ npx wrangler pages deploy dist --project-name aidit-athirah-digital-card
 - Di Pages → **Settings → Bindings**, tambah:
   - D1 `DB` → `wedding-photos`
   - R2 `PHOTOS` → `guest-photos`
+- Di Pages → **Settings → Environment variables**, tambah:
+  - `PHOTO_ADMIN_TOKEN` — token untuk tab **Foto** di `/admin`
+  - `WHATSAPP_PHONE` + `CALLMEBOT_API_KEY` **atau** `WHATSAPP_WEBHOOK_URL` — notifikasi
+  - `NOTIFY_SECRET` — header untuk Supabase webhook
 
 ### Jika database D1 sudah ada (jangan run schema penuh)
 ```bash
 npx wrangler d1 execute wedding-photos --remote --file=cloudflare/guest_photo_visibility.sql
 npx wrangler d1 execute wedding-photos --remote --file=cloudflare/guest_photo_likes.sql
+npx wrangler d1 execute wedding-photos --remote --file=cloudflare/guest_photo_rate_limit.sql
 ```
 - `guest_photo_visibility.sql` hanya perlu sekali. Kalau kolum dah ada, ia akan error — skip.
 - Test API:
@@ -74,12 +79,17 @@ Buka Supabase → SQL Editor. Run satu-satu:
 1. `supabase/wishes.sql` — kalau belum
 2. `supabase/gift_registry.sql` — kalau belum
 3. `supabase/rsvp_entries_access.sql` — policy insert untuk check-in / Kemaskini RSVP
-4. `supabase/update_rsvp_entry.sql`
-5. `supabase/invitation_opens.sql`
-6. `supabase/journey_interactions.sql` — re-run untuk trigger rate limit
-7. `supabase/reports.sql` — re-run (tambah donation views + gift_title)
-8. `supabase/admin_access.sql` — selepas reports
-9. `supabase/gift_tracking.sql`
+4. `supabase/rsvp_entries_wish_guard.sql` — trigger: ucapan wajib untuk RSVP
+5. `supabase/update_rsvp_entry.sql`
+6. `supabase/rsvp_wish_link.sql` — link wish + transaksi create/update RSVP
+7. `supabase/rate_limits.sql` — rate limit wish/RSVP
+8. `supabase/rsvp_lookup.sql` — cari RSVP sedia ada merentas peranti
+9. `supabase/invitation_opens.sql`
+10. `supabase/journey_interactions.sql` — re-run untuk trigger rate limit
+11. `supabase/reports.sql` — re-run (tambah donation views + gift_title)
+12. `supabase/admin_access.sql` — selepas reports
+13. `supabase/gift_tracking.sql`
+14. `supabase/privacy_hardening.sql` — asingkan data tetamu (donation/gift) daripada akses awam
 
 Semak:
 

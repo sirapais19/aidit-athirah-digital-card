@@ -53,7 +53,7 @@ const MomentsGallery = () => {
     setError("");
 
     void fetch(
-      `${photoApiUrl}/api/photos?visitor_id=${encodeURIComponent(getVisitorId())}`,
+      `${photoApiUrl}/api/photos?visitor_id=${encodeURIComponent(getVisitorId())}&limit=12`,
       { cache: "no-store" },
     )
       .then(async (response) => {
