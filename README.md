@@ -31,6 +31,11 @@ The invitation website remains hosted on Vercel. RSVP, wishes, and gifts remain 
 
 The **Photos** QR opens `/photos` on the current site origin, so printed QR codes continue to point at Vercel. The photo page sends gallery and upload requests to the Cloudflare Pages Function API. Do not put Cloudflare API credentials in Vite environment variables.
 
+The `/photos` page starts with a guest hub (**Ambil Foto, Templat, Dari Galeri, Photobooth, Photo Strip, Tulis Ucapan, Token Kasih**). The existing vintage camera, filters, 10 frame templates, upload flow, likes, lightbox and download are unchanged. Phase 2 adds:
+- **Photobooth** — Strip 3, Card 4, and a 4-pose challenge with a 3-2-1 countdown.
+- **Photo Strip** — pick 4–7 photos from the booth or phone, choose a layout (Strip 3, Strip 4, Card 4, Polaroid, Film, Grid), preview, then post or save/share one composed image.
+- **Buku Ucapan** — read and write wishes from the same `wishes` table as the invitation.
+
 Photo records are immediately visible in the gallery. To remove a photo, delete its D1 row and the matching R2 object.
 
 ### Local photo API (wrangler)
@@ -39,8 +44,14 @@ Guest photos need the Pages Function API. You can run it locally with wrangler; 
 
 1. `npm run photos:db:init` — creates the `guest_photos` table in the local D1 database.
 2. `npm run photos:dev` — starts the API on `http://127.0.0.1:8788` with the local `PHOTOS` (R2) and `DB` (D1) bindings.
-3. In `.env`, set `VITE_PHOTO_API_URL=http://127.0.0.1:8788`, then restart `npm run dev` (the app runs on port 8080).
+3. In `.env`, set `VITE_PHOTO_API_URL=http://127.0.0.1:8788`, then restart `npm run dev` (the app normally runs on port 8080; if 8080 is busy, Vite may pick another local port).
 4. If `dist/` does not exist yet, run `npm run build` once before `npm run photos:dev`.
+
+If upload shows **“Rangkaian bermasalah. Pastikan API foto sedang berjalan.”**, check:
+- `npm run photos:dev` is still running on port 8788.
+- `.env` points to `http://127.0.0.1:8788` and you restarted `npm run dev` after changing it.
+- The API accepts any `localhost`/`127.0.0.1` port in local dev, and the Vercel/Pages origins in production.
+- Use Wrangler **4.170.0+**. Older 4.166.0 can crash `workerd` after an upload on Windows, which leaves the local API hanging.
 
 Local data lives in `.wrangler/state` (gitignored). Delete that folder and re-run step 1 to reset the gallery. The bindings are declared in `wrangler.toml`; production bindings are still managed in the Cloudflare dashboard.
 
@@ -132,7 +143,7 @@ order by 2 desc;
 - The guest's answer is saved in the browser under `forever-pass-checkin-v1`, so the gate does not appear again on the same device.
 - If the Supabase insert fails, the gate stays open, shows an error and lets the guest retry. It never shows a fake success.
 - The dashboard updates the RSVP card and boarding ticket to **Checked-in** after a successful check-in.
-- **Kemaskini RSVP** updates the same `rsvp_entries` row using the row id kept in the browser. Run [`supabase/update_rsvp_entry.sql`](supabase/update_rsvp_entry.sql) once in the SQL Editor to enable this.
+- **Kemaskini RSVP** updates the same `rsvp_entries` row using the row id kept in the browser. If that row was deleted from the dashboard, the update re-creates it with the same id so the guest's edit is not lost. Run [`supabase/rsvp_entries_access.sql`](supabase/rsvp_entries_access.sql) and [`supabase/update_rsvp_entry.sql`](supabase/update_rsvp_entry.sql) once in the SQL Editor to enable this.
 - **Bukan anda? Isi untuk tetamu lain** clears the local check-in and lets the next guest on the same phone RSVP. The previous guest's row stays in Supabase.
 - Reopening on the same phone/browser skips the gate, so there is no duplicate RSVP. A different browser, another phone, or clearing site data will show the gate again.
 - RSVP closes at **17 Disember 2026, 23:59 MYT**. After that the gate becomes read-only (guests can still view the invitation), new RSVPs and edits are blocked, and the dashboard RSVP card shows **Tempoh RSVP telah tamat**.
@@ -333,6 +344,7 @@ npx wrangler d1 execute wedding-photos --remote --command "SELECT id, guest_name
 
 Run these once in the Supabase SQL Editor:
 
+- [`supabase/rsvp_entries_access.sql`](supabase/rsvp_entries_access.sql) — insert policy for check-in / **Kemaskini RSVP**
 - [`supabase/update_rsvp_entry.sql`](supabase/update_rsvp_entry.sql) — **Kemaskini RSVP** (no table change)
 - [`supabase/invitation_opens.sql`](supabase/invitation_opens.sql) — open counter
 - [`supabase/journey_interactions.sql`](supabase/journey_interactions.sql) — journey likes, comments + rate-limit trigger (re-run to update)

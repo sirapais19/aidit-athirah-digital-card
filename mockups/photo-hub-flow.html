@@ -1,0 +1,2707 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mockup — Foto, Photobooth &amp; Buku Ucapan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Montserrat:wght@400;500;600&family=Playfair+Display:wght@400;500;600&family=Source+Code+Pro:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #334155;
+        --ink-soft: #64748b;
+        --muted: #94a3b8;
+        --blue: #72809c;
+        --blue-deep: #5f6d88;
+        --paper: #f9f7f1;
+        --cream: #f5efe2;
+        --gold: #c9a86a;
+        --gold-soft: #e4d5b4;
+        --line: #e4dccb;
+        --sage: #7f927d;
+        --rose: #c98b8b;
+        --green: #6f8f6a;
+        --shadow: 0 18px 50px rgba(80, 88, 110, 0.16);
+      }
+
+      * { box-sizing: border-box; }
+
+      html { scroll-behavior: smooth; }
+
+      body {
+        margin: 0;
+        padding: 30px 18px 70px;
+        background:
+          radial-gradient(circle at 10% 0%, #f6f8fc, transparent 38%),
+          radial-gradient(circle at 90% 6%, rgba(114, 128, 156, 0.16), transparent 32%),
+          linear-gradient(180deg, #eef0f4, #f7f3ed);
+        color: var(--ink);
+        font-family: "Montserrat", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* ---------------- page header ---------------- */
+      .page-head {
+        max-width: 980px;
+        margin: 0 auto 24px;
+        text-align: center;
+      }
+      .page-head .eyebrow {
+        margin: 0;
+        font-family: "Source Code Pro", monospace;
+        font-size: 10px;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: #8b95ab;
+      }
+      .page-head h1 {
+        margin: 10px 0 8px;
+        font-family: "Playfair Display", serif;
+        font-weight: 500;
+        font-size: clamp(28px, 4vw, 40px);
+        color: #44506b;
+      }
+      .page-head .lede {
+        margin: 0 auto;
+        max-width: 650px;
+        font-family: "Cormorant Garamond", serif;
+        font-size: 17px;
+        line-height: 1.5;
+        color: #6d7689;
+      }
+      .page-head .lede b { color: #5a6782; font-weight: 600; }
+
+      .screen-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        margin: 18px auto 0;
+        max-width: 780px;
+      }
+      .screen-tabs button {
+        appearance: none;
+        border: 1px solid rgba(114, 128, 156, 0.22);
+        background: rgba(255, 255, 255, 0.6);
+        color: #64718b;
+        border-radius: 999px;
+        padding: 8px 13px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 10.5px;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        transition: 0.18s ease;
+        white-space: nowrap;
+      }
+      .screen-tabs button:hover { background: #fff; transform: translateY(-1px); }
+      .screen-tabs button.active {
+        background: #72809c;
+        border-color: #72809c;
+        color: #fff;
+        box-shadow: 0 8px 18px rgba(114, 128, 156, 0.3);
+      }
+
+      /* ---------------- stage ---------------- */
+      .stage {
+        display: grid;
+        grid-template-columns: 390px minmax(280px, 340px);
+        justify-content: center;
+        align-items: start;
+        gap: 42px;
+        max-width: 900px;
+        margin: 0 auto;
+      }
+      @media (max-width: 840px) {
+        .stage { grid-template-columns: minmax(0, 390px); }
+        .notes { max-width: 390px; margin: 0 auto; }
+      }
+
+      /* ---------------- phone ---------------- */
+      .phone-wrap { display: flex; flex-direction: column; align-items: center; }
+      .phone {
+        position: relative;
+        width: 390px;
+        height: 844px;
+        flex: 0 0 auto;
+        padding: 10px;
+        border-radius: 54px;
+        background: #161618;
+        box-shadow:
+          0 40px 90px rgba(30, 41, 59, 0.34),
+          0 8px 20px rgba(30, 41, 59, 0.2),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.13);
+      }
+      .island {
+        position: absolute;
+        z-index: 20;
+        top: 20px;
+        left: 50%;
+        width: 94px;
+        height: 25px;
+        border-radius: 999px;
+        background: #08080a;
+        transform: translateX(-50%);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      .phone-screen {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        border-radius: 45px;
+        background:
+          radial-gradient(circle at 12% 0%, rgba(255, 255, 255, 0.92), transparent 30%),
+          radial-gradient(circle at 88% 8%, rgba(114, 128, 156, 0.12), transparent 26%),
+          var(--paper);
+      }
+
+      .status-bar {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        flex: 0 0 34px;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 0 24px 3px;
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--ink);
+        letter-spacing: 0.02em;
+      }
+      .status-right { display: inline-flex; align-items: center; gap: 5px; }
+      .signal { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 10px; }
+      .signal i { display: block; width: 2.5px; border-radius: 1px; background: var(--ink); }
+      .signal i:nth-child(1) { height: 4px; }
+      .signal i:nth-child(2) { height: 6px; }
+      .signal i:nth-child(3) { height: 8px; }
+      .signal i:nth-child(4) { height: 10px; }
+      .battery {
+        position: relative;
+        display: inline-block;
+        width: 19px;
+        height: 9px;
+        border: 1.4px solid var(--ink);
+        border-radius: 3px;
+      }
+      .battery::before {
+        content: "";
+        position: absolute;
+        inset: 1.4px;
+        width: 72%;
+        border-radius: 1px;
+        background: var(--ink);
+      }
+      .battery::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        right: -3.5px;
+        width: 2px;
+        height: 4px;
+        border-radius: 0 1px 1px 0;
+        background: var(--ink);
+      }
+
+      .screens { position: relative; flex: 1; min-height: 0; }
+
+      .screen {
+        position: absolute;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .screen.active { display: flex; }
+
+      .screen-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-width: none;
+        padding: 0 16px 18px;
+      }
+      .screen-body::-webkit-scrollbar { display: none; }
+
+      /* ---------------- shared pieces ---------------- */
+      .mono {
+        margin: 0;
+        font-family: "Source Code Pro", monospace;
+        font-size: 8px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .script {
+        margin: 0;
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 15px;
+        line-height: 1.4;
+        color: var(--ink-soft);
+      }
+      .icon {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: 0 0 auto;
+      }
+      .icon-sm { width: 14px; height: 14px; }
+
+      .appbar {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 16px 10px;
+      }
+      .appbar .appbar-title { flex: 1; min-width: 0; text-align: center; }
+      .appbar .appbar-title h2 {
+        margin: 2px 0 0;
+        font-family: "Playfair Display", serif;
+        font-size: 18px;
+        font-weight: 500;
+        line-height: 1.1;
+        color: #43506a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .appbar .appbar-title .mono { font-size: 6.5px; letter-spacing: 0.22em; }
+      .icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        flex: 0 0 auto;
+        border: 1px solid rgba(228, 220, 203, 0.9);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.72);
+        color: var(--ink-soft);
+        cursor: pointer;
+        transition: 0.18s ease;
+        backdrop-filter: blur(8px);
+      }
+      .icon-btn:hover { background: #fff; transform: translateY(-1px); }
+      .icon-btn.ghost { border-color: transparent; background: transparent; }
+
+      .primary-btn,
+      .secondary-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 46px;
+        padding: 0 18px;
+        border-radius: 999px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.18s ease;
+        text-decoration: none;
+      }
+      .primary-btn {
+        border: 1px solid var(--blue);
+        background: var(--blue);
+        color: #fff;
+        box-shadow: 0 12px 24px rgba(114, 128, 156, 0.25);
+      }
+      .primary-btn:hover { background: var(--blue-deep); border-color: var(--blue-deep); transform: translateY(-1px); }
+      .secondary-btn {
+        border: 1px solid #d7dbea;
+        background: rgba(255, 255, 255, 0.75);
+        color: var(--ink-soft);
+      }
+      .secondary-btn:hover { background: #fff; transform: translateY(-1px); }
+      .primary-btn.gold {
+        border-color: var(--gold);
+        background: var(--gold);
+        color: #332b20;
+        box-shadow: 0 12px 24px rgba(201, 168, 106, 0.28);
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: 1px solid rgba(228, 220, 203, 0.95);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.66);
+        color: #788299;
+        padding: 6px 11px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 9.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: 0.18s ease;
+      }
+      .chip:hover { background: #fff; }
+      .chip.active {
+        border-color: #72809c;
+        background: #72809c;
+        color: #fff;
+        box-shadow: 0 6px 14px rgba(114, 128, 156, 0.25);
+      }
+
+      .segmented {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid rgba(228, 220, 203, 0.9);
+        border-radius: 999px;
+        background: rgba(245, 239, 226, 0.78);
+      }
+      .segmented button {
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        padding: 8px 10px;
+        color: #8a93a6;
+        font-family: "Montserrat", sans-serif;
+        font-size: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.18s ease;
+      }
+      .segmented button.active {
+        background: #fff;
+        color: #46536c;
+        box-shadow: 0 4px 12px rgba(80, 88, 110, 0.12);
+      }
+
+      .section-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 16px 0 8px;
+        font-family: "Source Code Pro", monospace;
+        font-size: 7.5px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #9aa3b4;
+      }
+
+      /* ---------------- bottom nav ---------------- */
+      .bottom-nav {
+        position: relative;
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: 1fr 74px 1fr;
+        align-items: center;
+        height: 64px;
+        margin: 0 12px 12px;
+        padding: 0 12px;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.72);
+        box-shadow: 0 12px 30px rgba(80, 88, 110, 0.18);
+        backdrop-filter: blur(14px);
+      }
+      .nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        border: 0;
+        background: transparent;
+        color: #8b95a8;
+        font-family: "Montserrat", sans-serif;
+        font-size: 7.5px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: 0.18s ease;
+      }
+      .nav-item .icon { width: 17px; height: 17px; }
+      .nav-item:hover { color: var(--blue); }
+      .nav-item.active { color: var(--blue); }
+      .nav-item.active .icon { stroke-width: 2.1; }
+      .nav-plus {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 54px;
+        height: 54px;
+        margin: -24px auto 0;
+        border: 4px solid rgba(249, 247, 241, 0.95);
+        border-radius: 999px;
+        background: var(--blue);
+        color: #fff;
+        cursor: pointer;
+        box-shadow: 0 12px 24px rgba(114, 128, 156, 0.35);
+        transition: 0.2s ease;
+      }
+      .nav-plus:hover { transform: translateY(-2px) rotate(90deg); background: var(--blue-deep); }
+      .nav-plus .icon { width: 22px; height: 22px; stroke-width: 2; }
+
+      /* ---------------- hub ---------------- */
+      .hero {
+        position: relative;
+        overflow: hidden;
+        margin-top: 2px;
+        padding: 20px 16px 18px;
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        border-radius: 26px;
+        background:
+          radial-gradient(circle at 100% 0%, rgba(201, 168, 106, 0.18), transparent 38%),
+          linear-gradient(150deg, rgba(255, 255, 255, 0.86), rgba(245, 239, 226, 0.72));
+        box-shadow: 0 14px 30px rgba(80, 88, 110, 0.09);
+        text-align: center;
+      }
+      .hero h1 {
+        position: relative;
+        z-index: 2;
+        margin: 7px auto 6px;
+        max-width: 280px;
+        font-family: "Playfair Display", serif;
+        font-size: 24px;
+        font-weight: 500;
+        line-height: 1.16;
+        color: #43506a;
+      }
+      .hero .script { position: relative; z-index: 2; max-width: 270px; margin: 0 auto; }
+      .sprig {
+        position: absolute;
+        width: 78px;
+        height: 78px;
+        color: #b9c4d6;
+        opacity: 0.9;
+        pointer-events: none;
+      }
+      .sprig.tl { top: -10px; left: -12px; transform: rotate(-8deg); }
+      .sprig.br { right: -12px; bottom: -12px; transform: rotate(172deg); }
+
+      .action-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+        margin-top: 12px;
+      }
+      .action-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        min-height: 122px;
+        padding: 14px 13px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.95);
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.68);
+        color: var(--ink);
+        text-align: left;
+        cursor: pointer;
+        transition: 0.2s ease;
+        box-shadow: 0 10px 22px rgba(80, 88, 110, 0.07);
+      }
+      .action-card:hover {
+        transform: translateY(-2px);
+        background: #fff;
+        border-color: var(--gold-soft);
+        box-shadow: 0 16px 28px rgba(80, 88, 110, 0.12);
+      }
+      .action-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        margin-bottom: 2px;
+        border: 1px solid rgba(201, 168, 106, 0.35);
+        border-radius: 999px;
+        background: rgba(245, 239, 226, 0.85);
+        color: #9d7f4d;
+      }
+      .action-icon.blue {
+        border-color: rgba(114, 128, 156, 0.26);
+        background: rgba(199, 208, 228, 0.5);
+        color: #5f6d88;
+      }
+      .action-icon.rose {
+        border-color: rgba(201, 139, 139, 0.3);
+        background: rgba(240, 218, 218, 0.55);
+        color: #a86565;
+      }
+      .action-card b {
+        font-family: "Montserrat", sans-serif;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.2;
+        color: #46536c;
+      }
+      .action-card span {
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 12.5px;
+        line-height: 1.2;
+        color: #8a93a4;
+      }
+      .action-card .mini-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        border-radius: 999px;
+        background: rgba(114, 128, 156, 0.12);
+        color: #72809c;
+        padding: 3px 6px;
+        font-family: "Source Code Pro", monospace;
+        font-size: 5.5px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .hub-stats {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        margin: 14px 0 2px;
+        font-family: "Source Code Pro", monospace;
+        font-size: 7.5px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #9aa3b4;
+      }
+      .hub-stats b { color: #61708a; font-weight: 600; }
+      .hub-stats i { width: 3px; height: 3px; border-radius: 999px; background: #c9d0dc; }
+
+      /* ---------------- gallery ---------------- */
+      .stats-card {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 0.9fr;
+        align-items: center;
+        gap: 4px;
+        margin-top: 2px;
+        padding: 11px 8px;
+        border: 1px solid rgba(255, 255, 255, 0.95);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.66);
+        box-shadow: 0 10px 22px rgba(80, 88, 110, 0.07);
+      }
+      .stats-card > div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        border-right: 1px solid rgba(228, 220, 203, 0.75);
+      }
+      .stats-card > div:last-child { border-right: 0; }
+      .stats-card b {
+        font-family: "Playfair Display", serif;
+        font-size: 19px;
+        font-weight: 500;
+        line-height: 1;
+        color: #4a5771;
+      }
+      .stats-card span {
+        font-family: "Source Code Pro", monospace;
+        font-size: 6px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #9aa3b4;
+      }
+      .live {
+        flex-direction: row !important;
+        gap: 5px !important;
+        color: var(--green);
+        font-family: "Source Code Pro", monospace;
+        font-size: 7px;
+        letter-spacing: 0.1em;
+        font-weight: 600;
+      }
+      .live i {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--green);
+        box-shadow: 0 0 0 3px rgba(111, 143, 106, 0.18);
+        animation: pulse 2s infinite;
+      }
+      @keyframes pulse {
+        0%, 100% { box-shadow: 0 0 0 3px rgba(111, 143, 106, 0.18); }
+        50% { box-shadow: 0 0 0 5px rgba(111, 143, 106, 0.06); }
+      }
+
+      .gallery-tools {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .filter-row { display: flex; gap: 6px; }
+
+      .photo-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+        margin-top: 10px;
+      }
+      .photo-card {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.96);
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 10px 22px rgba(80, 88, 110, 0.09);
+        transition: 0.2s ease;
+      }
+      .photo-card:hover { transform: translateY(-2px); box-shadow: 0 16px 28px rgba(80, 88, 110, 0.14); }
+
+      .photo {
+        position: relative;
+        overflow: hidden;
+        background: var(--p3, #dbe2ec);
+        isolation: isolate;
+      }
+      .photo::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at 27% 20%, rgba(255, 255, 255, 0.86), transparent 32%),
+          radial-gradient(circle at 75% 80%, rgba(255, 255, 255, 0.24), transparent 34%),
+          linear-gradient(135deg, var(--p1, #dbe2ec), var(--p2, #b6c2d4) 56%, var(--p3, #eadfce));
+      }
+      .photo::after {
+        content: "";
+        position: absolute;
+        inset: 17% 20% 0;
+        background:
+          radial-gradient(circle at 38% 24%, rgba(255, 255, 255, 0.56) 0 12%, transparent 13%),
+          radial-gradient(circle at 62% 26%, rgba(255, 255, 255, 0.48) 0 11%, transparent 12%),
+          radial-gradient(ellipse at 50% 92%, rgba(255, 255, 255, 0.42) 0 40%, transparent 41%);
+        filter: blur(0.4px);
+        opacity: 0.9;
+      }
+      .p1 { --p1: #dbe2ec; --p2: #b6c2d4; --p3: #eadfce; }
+      .p2 { --p1: #e8ddc9; --p2: #c9b28d; --p3: #8fa0ba; }
+      .p3 { --p1: #d6e2d8; --p2: #9fb3a1; --p3: #e9e1d2; }
+      .p4 { --p1: #e6d3d3; --p2: #c99b9b; --p3: #f0e7da; }
+      .p5 { --p1: #d7dce8; --p2: #9aa8c0; --p3: #f1e8d9; }
+      .p6 { --p1: #efe6d6; --p2: #d8c5a2; --p3: #a9b6c8; }
+      .photo.has-img {
+        background-image: var(--img);
+        background-size: cover;
+        background-position: center;
+      }
+      .photo.has-img::before {
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0) 38%, rgba(15, 23, 42, 0.5));
+      }
+      .photo.has-img::after { display: none; }
+
+      .photo-card .photo { aspect-ratio: 4 / 5; }
+      .photo-tag {
+        position: absolute;
+        z-index: 3;
+        left: 9px;
+        bottom: 9px;
+        right: 44px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        color: #fff;
+        text-shadow: 0 1px 8px rgba(15, 23, 42, 0.45);
+      }
+      .photo-tag b {
+        font-family: "Montserrat", sans-serif;
+        font-size: 10.5px;
+        font-weight: 600;
+        line-height: 1.15;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .photo-tag span {
+        font-family: "Source Code Pro", monospace;
+        font-size: 6.5px;
+        letter-spacing: 0.08em;
+        opacity: 0.88;
+      }
+      .photo-card .photo::after { pointer-events: none; }
+      .like {
+        position: absolute;
+        z-index: 4;
+        top: 8px;
+        right: 8px;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        border: 0;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.48);
+        color: #fff;
+        padding: 4px 7px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 8.5px;
+        font-weight: 600;
+        cursor: pointer;
+        backdrop-filter: blur(6px);
+        transition: 0.18s ease;
+      }
+      .like .icon { width: 11px; height: 11px; }
+      .like.liked { background: rgba(201, 139, 139, 0.95); }
+      .like.liked .icon { fill: currentColor; }
+      .photo-card .more {
+        position: absolute;
+        z-index: 4;
+        left: 8px;
+        top: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border: 0;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.4);
+        color: #fff;
+        cursor: pointer;
+        backdrop-filter: blur(6px);
+        opacity: 0;
+        transition: 0.18s ease;
+      }
+      .photo-card:hover .more { opacity: 1; }
+      .photo-card .more .icon { width: 13px; height: 13px; }
+
+      /* ---------------- photobooth ---------------- */
+      .booth-head {
+        padding: 2px 4px 0;
+        text-align: center;
+      }
+      .booth-head h1 {
+        margin: 4px 0 4px;
+        font-family: "Playfair Display", serif;
+        font-size: 25px;
+        font-weight: 500;
+        color: #43506a;
+      }
+      .booth-head .script { max-width: 280px; margin: 0 auto; font-size: 14px; }
+
+      .mode-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .mode-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        min-height: 138px;
+        padding: 14px 8px 11px;
+        border: 1px solid rgba(255, 255, 255, 0.95);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.68);
+        color: var(--ink);
+        text-align: center;
+        cursor: pointer;
+        transition: 0.2s ease;
+        box-shadow: 0 10px 22px rgba(80, 88, 110, 0.07);
+      }
+      .mode-card:hover { transform: translateY(-2px); background: #fff; }
+      .mode-card.active {
+        border-color: var(--gold);
+        background: #fff;
+        box-shadow: 0 0 0 2px rgba(201, 168, 106, 0.22), 0 14px 26px rgba(80, 88, 110, 0.1);
+      }
+      .mode-card b {
+        font-family: "Montserrat", sans-serif;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.15;
+        color: #46536c;
+      }
+      .mode-card span {
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 11.5px;
+        line-height: 1.2;
+        color: #8a93a4;
+      }
+      .mode-icon {
+        position: relative;
+        display: block;
+        width: 38px;
+        height: 54px;
+        margin: 2px 0 4px;
+        border: 1.6px solid #c9a86a;
+        border-radius: 6px;
+        background: rgba(245, 239, 226, 0.6);
+      }
+      .mode-icon.strip::before,
+      .mode-icon.strip::after {
+        content: "";
+        position: absolute;
+        left: 5px;
+        right: 5px;
+        height: 12px;
+        border-radius: 2px;
+        background: rgba(201, 168, 106, 0.35);
+        box-shadow: 0 17px 0 rgba(201, 168, 106, 0.35), 0 34px 0 rgba(201, 168, 106, 0.35);
+      }
+      .mode-icon.strip::before { top: 5px; }
+      .mode-icon.card {
+        width: 54px;
+        height: 42px;
+        margin-top: 9px;
+        margin-bottom: 11px;
+      }
+      .mode-icon.card::before {
+        content: "";
+        position: absolute;
+        inset: 4px;
+        border-radius: 3px;
+        background:
+          linear-gradient(90deg, rgba(201, 168, 106, 0.28) 0 48%, transparent 48% 52%, rgba(201, 168, 106, 0.28) 52%),
+          linear-gradient(0deg, transparent 0 48%, rgba(201, 168, 106, 0.28) 48% 52%, transparent 52%);
+      }
+      .mode-icon.pose {
+        width: 46px;
+        height: 46px;
+        margin-top: 6px;
+        margin-bottom: 10px;
+        border-radius: 999px;
+      }
+      .mode-icon.pose::before,
+      .mode-icon.pose::after {
+        content: "";
+        position: absolute;
+        width: 13px;
+        height: 13px;
+        border-radius: 999px;
+        background: rgba(201, 168, 106, 0.35);
+      }
+      .mode-icon.pose::before { top: 7px; left: 8px; box-shadow: 17px 0 0 rgba(201, 168, 106, 0.35); }
+      .mode-icon.pose::after { bottom: 8px; left: 16px; width: 15px; height: 8px; border-radius: 6px 6px 2px 2px; }
+
+      .pose-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 7px;
+      }
+      .pose-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 8px 4px 7px;
+        border: 1px solid rgba(228, 220, 203, 0.9);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.58);
+        color: #6d7689;
+        cursor: pointer;
+        transition: 0.18s ease;
+      }
+      .pose-card:hover { background: #fff; }
+      .pose-card.active { border-color: var(--gold); background: #fff; box-shadow: 0 0 0 2px rgba(201, 168, 106, 0.16); }
+      .pose-card em {
+        font-style: normal;
+        font-size: 18px;
+        line-height: 1.15;
+      }
+      .pose-card b {
+        font-family: "Source Code Pro", monospace;
+        font-size: 6px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #8a93a4;
+      }
+
+      .booth-note {
+        margin: 12px 0 0;
+        padding: 10px 12px;
+        border: 1px dashed rgba(201, 168, 106, 0.55);
+        border-radius: 14px;
+        background: rgba(245, 239, 226, 0.55);
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 13px;
+        line-height: 1.35;
+        text-align: center;
+        color: #8d7d64;
+      }
+      .booth-cta { margin-top: 12px; }
+      .booth-cta .primary-btn { width: 100%; }
+
+      /* ---------------- editor ---------------- */
+      .editor-preview {
+        position: relative;
+        overflow: hidden;
+        margin-top: 2px;
+        border: 7px solid #fff;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 18px 34px rgba(80, 88, 110, 0.18);
+      }
+      .editor-preview .photo { aspect-ratio: 4 / 5; }
+      .editor-preview .photo::after { opacity: 0.7; }
+      .frame-caption {
+        position: absolute;
+        z-index: 5;
+        left: 50%;
+        bottom: 16px;
+        width: 78%;
+        padding: 9px 10px 8px;
+        border-radius: 3px;
+        background: rgba(249, 247, 241, 0.94);
+        box-shadow: 0 6px 14px rgba(30, 41, 59, 0.18);
+        transform: translateX(-50%) rotate(-1.2deg);
+        text-align: center;
+      }
+      .frame-caption p {
+        margin: 0;
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 12px;
+        line-height: 1.05;
+        color: #64748b;
+      }
+      .frame-caption b {
+        display: block;
+        margin-top: 2px;
+        font-family: "Playfair Display", serif;
+        font-size: 16px;
+        font-weight: 500;
+        line-height: 1.1;
+        color: #43506a;
+      }
+      .frame-stamp {
+        position: absolute;
+        z-index: 5;
+        top: 12px;
+        right: 12px;
+        padding: 4px 7px;
+        border: 1px solid rgba(201, 168, 106, 0.7);
+        border-radius: 2px;
+        background: rgba(249, 247, 241, 0.72);
+        color: #a8895e;
+        font-family: "Source Code Pro", monospace;
+        font-size: 6.5px;
+        letter-spacing: 0.12em;
+        transform: rotate(4deg);
+      }
+
+      .editor-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        margin-top: 12px;
+        padding: 4px;
+        border: 1px solid rgba(228, 220, 203, 0.9);
+        border-radius: 999px;
+        background: rgba(245, 239, 226, 0.78);
+      }
+      .editor-tabs button {
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        padding: 8px 6px;
+        color: #8a93a6;
+        font-family: "Source Code Pro", monospace;
+        font-size: 7px;
+        letter-spacing: 0.14em;
+        cursor: pointer;
+        transition: 0.18s ease;
+      }
+      .editor-tabs button.active {
+        background: #fff;
+        color: #46536c;
+        box-shadow: 0 4px 12px rgba(80, 88, 110, 0.12);
+      }
+
+      .editor-panel { display: none; margin-top: 10px; }
+      .editor-panel.active { display: block; }
+
+      .thumb-row {
+        display: flex;
+        gap: 7px;
+        overflow-x: auto;
+        padding-bottom: 3px;
+        scrollbar-width: none;
+      }
+      .thumb-row::-webkit-scrollbar { display: none; }
+      .thumb {
+        display: flex;
+        flex: 0 0 auto;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        width: 58px;
+        border: 1px solid rgba(228, 220, 203, 0.9);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.62);
+        padding: 5px 5px 4px;
+        color: #8a93a4;
+        font-family: "Source Code Pro", monospace;
+        font-size: 5.8px;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        transition: 0.18s ease;
+      }
+      .thumb:hover { background: #fff; }
+      .thumb.active { border-color: var(--gold); background: #fff; box-shadow: 0 0 0 2px rgba(201, 168, 106, 0.16); }
+      .thumb-swatch {
+        display: block;
+        width: 100%;
+        height: 42px;
+        border-radius: 7px;
+        background: linear-gradient(135deg, #dbe2ec, #b6c2d4 55%, #eadfce);
+      }
+      .thumb-swatch.warm { background: linear-gradient(135deg, #e8ddc9, #c9b28d 55%, #8fa0ba); }
+      .thumb-swatch.gold { background: linear-gradient(135deg, #f0d9a8, #c9a86a 55%, #8d6d43); }
+      .thumb-swatch.soft { background: linear-gradient(135deg, #f6e6d2, #d9c3b0 55%, #f3ede4); }
+      .thumb-swatch.bw { background: linear-gradient(135deg, #e4e4e4, #8a8a8a 55%, #3f3f3f); }
+      .thumb-swatch.frame-a { background: #fff; box-shadow: inset 0 0 0 3px #c9a86a; }
+      .thumb-swatch.frame-b { background: #e8edf5; box-shadow: inset 0 0 0 3px #72809c; }
+      .thumb-swatch.frame-c { background: #f5efe2; box-shadow: inset 0 0 0 3px #b9a27a; }
+      .thumb-swatch.frame-d { background: #e6efe8; box-shadow: inset 0 0 0 3px #7f927d; }
+      .thumb-swatch.frame-e { background: #2d3442; box-shadow: inset 0 0 0 3px #c9a86a; }
+
+      .wish-compose-preview {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .wish-compose-preview textarea {
+        width: 100%;
+        min-height: 72px;
+        resize: none;
+        border: 1px solid rgba(228, 220, 203, 0.95);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.78);
+        padding: 9px 10px;
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 14px;
+        line-height: 1.35;
+        color: #5f6b80;
+        outline: none;
+      }
+      .wish-compose-preview textarea:focus { border-color: var(--gold); background: #fff; }
+      .wish-style-row { display: flex; gap: 6px; }
+      .wish-style-row button {
+        flex: 1;
+        border: 1px solid rgba(228, 220, 203, 0.9);
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.62);
+        padding: 6px 4px;
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 10px;
+        color: #7c8799;
+        cursor: pointer;
+      }
+      .wish-style-row button.active { border-color: var(--gold); background: #fff; color: #6b5a41; }
+
+      .editor-actions {
+        display: grid;
+        grid-template-columns: 1fr 1.35fr;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .editor-actions .primary-btn,
+      .editor-actions .secondary-btn { min-height: 44px; font-size: 11px; }
+
+      /* ---------------- strip builder ---------------- */
+      .strip-head { padding: 0 4px; }
+      .strip-head h1 {
+        margin: 4px 0 3px;
+        font-family: "Playfair Display", serif;
+        font-size: 24px;
+        font-weight: 500;
+        line-height: 1.1;
+        color: #43506a;
+      }
+      .strip-head .script { font-size: 14px; }
+      .selected-row {
+        display: flex;
+        gap: 7px;
+        overflow-x: auto;
+        margin-top: 12px;
+        padding-bottom: 3px;
+        scrollbar-width: none;
+      }
+      .selected-row::-webkit-scrollbar { display: none; }
+      .add-shot {
+        display: flex;
+        flex: 0 0 58px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: 72px;
+        border: 1px dashed rgba(114, 128, 156, 0.45);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.55);
+        color: #7d889c;
+        font-family: "Source Code Pro", monospace;
+        font-size: 5.8px;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+      }
+      .add-shot .icon { width: 16px; height: 16px; }
+      .shot {
+        position: relative;
+        flex: 0 0 58px;
+        height: 72px;
+        overflow: hidden;
+        border: 2px solid #fff;
+        border-radius: 12px;
+        box-shadow: 0 6px 12px rgba(80, 88, 110, 0.12);
+      }
+      .shot .photo { width: 100%; height: 100%; }
+      .shot .num {
+        position: absolute;
+        z-index: 3;
+        top: 4px;
+        left: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 15px;
+        height: 15px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.9);
+        color: #526078;
+        font-family: "Source Code Pro", monospace;
+        font-size: 6px;
+        font-weight: 600;
+      }
+
+      .layout-grid {
+        display: flex;
+        gap: 7px;
+        overflow-x: auto;
+        padding-bottom: 3px;
+        scrollbar-width: none;
+      }
+      .layout-grid::-webkit-scrollbar { display: none; }
+      .layout-card {
+        display: flex;
+        flex: 0 0 62px;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        border: 1px solid rgba(228, 220, 203, 0.9);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.6);
+        padding: 5px 5px 4px;
+        color: #8a93a4;
+        font-family: "Source Code Pro", monospace;
+        font-size: 5.5px;
+        letter-spacing: 0.03em;
+        cursor: pointer;
+        transition: 0.18s ease;
+      }
+      .layout-card:hover { background: #fff; }
+      .layout-card.active { border-color: var(--gold); background: #fff; box-shadow: 0 0 0 2px rgba(201, 168, 106, 0.16); }
+      .layout-preview {
+        display: block;
+        width: 100%;
+        height: 44px;
+        border-radius: 6px;
+        background: #f3eee3;
+      }
+      .layout-preview.l1 {
+        background:
+          repeating-linear-gradient(180deg, #dbe2ec 0 7px, #fff 7px 10px);
+      }
+      .layout-preview.l2 {
+        background:
+          linear-gradient(90deg, #dbe2ec 0 48%, #fff 48% 52%, #e8ddc9 52% 100%);
+      }
+      .layout-preview.l3 {
+        background:
+          radial-gradient(circle at 30% 30%, #fff 0 17%, transparent 18%),
+          radial-gradient(circle at 68% 60%, #fff 0 17%, transparent 18%),
+          linear-gradient(135deg, #dbe2ec, #e8ddc9);
+      }
+      .layout-preview.l4 {
+        background:
+          repeating-linear-gradient(90deg, #2d3442 0 4px, #dbe2ec 4px 9px);
+      }
+      .layout-preview.l5 {
+        background:
+          linear-gradient(90deg, #dbe2ec 0 32%, #fff 32% 34%, #e8ddc9 34% 66%, #fff 66% 68%, #d6e2d8 68% 100%);
+      }
+
+      .strip-preview-wrap {
+        display: flex;
+        justify-content: center;
+        margin-top: 12px;
+      }
+      .strip-preview {
+        width: 188px;
+        padding: 9px 9px 8px;
+        border-radius: 10px;
+        background: #fffdf8;
+        box-shadow: 0 16px 30px rgba(80, 88, 110, 0.18);
+        transform: rotate(-1deg);
+      }
+      .strip-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+      }
+      .strip-preview .strip-photo {
+        position: relative;
+        overflow: hidden;
+        border-radius: 3px;
+        aspect-ratio: 4 / 5;
+      }
+      .strip-preview .strip-photo .photo { width: 100%; height: 100%; }
+      .strip-actions {
+        position: sticky;
+        bottom: 0;
+        padding-top: 9px;
+        padding-bottom: 2px;
+        background: linear-gradient(180deg, rgba(249, 247, 241, 0) 0%, var(--paper) 34%);
+      }
+      .strip-caption {
+        margin: 7px 0 0;
+        text-align: center;
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 9px;
+        color: #8a93a4;
+      }
+      .strip-caption b {
+        display: block;
+        font-family: "Playfair Display", serif;
+        font-style: normal;
+        font-size: 11px;
+        font-weight: 500;
+        color: #43506a;
+      }
+
+      /* ---------------- book ---------------- */
+      .book-hero {
+        padding: 2px 4px 0;
+        text-align: center;
+      }
+      .book-hero h1 {
+        margin: 4px 0 3px;
+        font-family: "Playfair Display", serif;
+        font-size: 25px;
+        font-weight: 500;
+        color: #43506a;
+      }
+      .book-hero .script { max-width: 280px; margin: 0 auto; font-size: 14px; }
+      .book-tabs { margin-top: 12px; }
+
+      .wish-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+      .wish-card {
+        border: 1px solid rgba(255, 255, 255, 0.95);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.7);
+        padding: 11px 12px;
+        box-shadow: 0 8px 18px rgba(80, 88, 110, 0.06);
+      }
+      .wish-head {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        flex: 0 0 auto;
+        border-radius: 999px;
+        background: rgba(199, 208, 228, 0.65);
+        color: #5f6d88;
+        font-family: "Playfair Display", serif;
+        font-size: 12px;
+      }
+      .wish-head > div { flex: 1; min-width: 0; }
+      .wish-head b {
+        display: block;
+        font-family: "Montserrat", sans-serif;
+        font-size: 10.5px;
+        font-weight: 600;
+        color: #4d5a73;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .wish-head span {
+        display: block;
+        font-family: "Source Code Pro", monospace;
+        font-size: 6px;
+        letter-spacing: 0.08em;
+        color: #a2aabb;
+      }
+      .wish-card > p {
+        margin: 8px 0 0;
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 14px;
+        line-height: 1.35;
+        color: #61708a;
+      }
+      .wish-card .like {
+        position: static;
+        flex: 0 0 auto;
+        background: rgba(114, 128, 156, 0.1);
+        color: #72809c;
+        backdrop-filter: none;
+      }
+      .wish-card .like.liked { background: rgba(201, 139, 139, 0.2); color: #a86565; }
+      .wish-card .like .icon { width: 10px; height: 10px; }
+
+      .voice-player {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+        padding: 7px 8px;
+        border-radius: 12px;
+        background: rgba(245, 239, 226, 0.7);
+      }
+      .play {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        flex: 0 0 auto;
+        border: 0;
+        border-radius: 999px;
+        background: var(--blue);
+        color: #fff;
+        cursor: pointer;
+      }
+      .play .icon { width: 13px; height: 13px; fill: currentColor; stroke: none; margin-left: 1px; }
+      .wave {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 2px;
+        height: 22px;
+      }
+      .wave i {
+        display: block;
+        width: 2px;
+        border-radius: 999px;
+        background: rgba(114, 128, 156, 0.55);
+      }
+      .wave i:nth-child(3n) { height: 16px; }
+      .wave i:nth-child(3n + 1) { height: 9px; }
+      .wave i:nth-child(3n + 2) { height: 13px; }
+      .voice-player > span {
+        font-family: "Source Code Pro", monospace;
+        font-size: 6px;
+        letter-spacing: 0.06em;
+        color: #98a1b2;
+      }
+      .voice-badge {
+        border-radius: 999px;
+        background: rgba(127, 146, 125, 0.16);
+        color: #6f856d;
+        padding: 2px 5px;
+        font-family: "Source Code Pro", monospace;
+        font-size: 5.5px;
+        letter-spacing: 0.08em;
+      }
+
+      .book-cta { margin-top: 12px; }
+      .book-cta .primary-btn { width: 100%; }
+
+      /* ---------------- sheet / toast ---------------- */
+      .sheet {
+        position: absolute;
+        z-index: 40;
+        inset: 0;
+        display: none;
+        align-items: flex-end;
+        background: rgba(15, 23, 42, 0.38);
+        backdrop-filter: blur(3px);
+      }
+      .sheet.open { display: flex; }
+      .sheet-card {
+        width: 100%;
+        border-radius: 26px 26px 0 0;
+        background: var(--paper);
+        padding: 18px 18px 22px;
+        box-shadow: 0 -20px 40px rgba(15, 23, 42, 0.18);
+        animation: sheetUp 0.22s ease;
+      }
+      @keyframes sheetUp {
+        from { transform: translateY(24px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+      }
+      .sheet-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .sheet-head h2 {
+        margin: 2px 0 0;
+        font-family: "Playfair Display", serif;
+        font-size: 22px;
+        font-weight: 500;
+        color: #43506a;
+      }
+      .sheet-field { display: block; margin-top: 9px; }
+      .sheet-field span {
+        display: block;
+        margin-bottom: 4px;
+        font-family: "Source Code Pro", monospace;
+        font-size: 6.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9aa3b4;
+      }
+      .sheet-field input,
+      .sheet-field textarea {
+        width: 100%;
+        border: 1px solid rgba(228, 220, 203, 0.95);
+        border-radius: 12px;
+        background: #fff;
+        padding: 10px 11px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 12px;
+        color: #536079;
+        outline: none;
+      }
+      .sheet-field textarea {
+        min-height: 86px;
+        resize: none;
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 15px;
+      }
+      .sheet-field input:focus,
+      .sheet-field textarea:focus { border-color: var(--gold); }
+      .sheet-actions {
+        display: grid;
+        grid-template-columns: 1fr 1.4fr;
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .toast {
+        position: absolute;
+        z-index: 60;
+        left: 50%;
+        bottom: 88px;
+        max-width: 300px;
+        padding: 9px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.75);
+        border-radius: 999px;
+        background: rgba(51, 65, 85, 0.92);
+        color: #fff;
+        font-family: "Montserrat", sans-serif;
+        font-size: 10px;
+        font-weight: 500;
+        text-align: center;
+        opacity: 0;
+        transform: translate(-50%, 8px);
+        pointer-events: none;
+        transition: 0.22s ease;
+        backdrop-filter: blur(8px);
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+      /* ---------------- controls under phone ---------------- */
+      .phone-controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .phone-controls button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        min-height: 34px;
+        padding: 0 12px;
+        border: 1px solid rgba(114, 128, 156, 0.25);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.65);
+        color: #64718b;
+        font-family: "Montserrat", sans-serif;
+        font-size: 9.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: 0.18s ease;
+      }
+      .phone-controls button:hover { background: #fff; }
+      .phone-controls .counter {
+        min-width: 52px;
+        text-align: center;
+        font-family: "Source Code Pro", monospace;
+        font-size: 8px;
+        letter-spacing: 0.12em;
+        color: #9aa3b4;
+      }
+
+      /* ---------------- notes ---------------- */
+      .notes {
+        position: sticky;
+        top: 24px;
+        align-self: start;
+      }
+      .note {
+        display: none;
+        padding: 20px 20px 18px;
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.64);
+        box-shadow: 0 16px 34px rgba(80, 88, 110, 0.08);
+        backdrop-filter: blur(10px);
+      }
+      .note.active { display: block; animation: noteIn 0.24s ease; }
+      @keyframes noteIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .note h2 {
+        margin: 6px 0 8px;
+        font-family: "Playfair Display", serif;
+        font-size: 24px;
+        font-weight: 500;
+        color: #43506a;
+      }
+      .note p {
+        margin: 0 0 10px;
+        font-family: "Cormorant Garamond", serif;
+        font-size: 15px;
+        line-height: 1.45;
+        color: #6d7689;
+      }
+      .note ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .note li {
+        position: relative;
+        margin: 7px 0;
+        padding-left: 15px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 10.5px;
+        line-height: 1.45;
+        color: #6d7689;
+      }
+      .note li::before {
+        content: "";
+        position: absolute;
+        top: 6px;
+        left: 1px;
+        width: 5px;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--gold);
+      }
+      .note li b { color: #4d5a73; font-weight: 600; }
+      .note .status {
+        margin-top: 12px;
+        padding: 9px 11px;
+        border-radius: 12px;
+        background: rgba(245, 239, 226, 0.72);
+        font-family: "Source Code Pro", monospace;
+        font-size: 7.5px;
+        line-height: 1.5;
+        letter-spacing: 0.03em;
+        color: #8d7d64;
+      }
+      .note .status.green {
+        background: rgba(127, 146, 125, 0.12);
+        color: #5f735d;
+      }
+      .note .status.blue {
+        background: rgba(199, 208, 228, 0.36);
+        color: #5f6d88;
+      }
+
+      @media (max-width: 480px) {
+        body { padding: 20px 10px 50px; }
+        .phone {
+          transform: scale(0.9);
+          transform-origin: top center;
+          margin-bottom: -84px;
+        }
+        .notes { max-width: 360px; }
+        .screen-tabs { justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+        .screen-tabs button { flex: 0 0 auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-arrow-left" viewBox="0 0 24 24">
+          <path d="M19 12H5" />
+          <path d="m12 19-7-7 7-7" />
+        </symbol>
+        <symbol id="i-camera" viewBox="0 0 24 24">
+          <path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-1.5-2Z" />
+          <circle cx="12" cy="13" r="3" />
+        </symbol>
+        <symbol id="i-image" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <circle cx="9" cy="9" r="2" />
+          <path d="m21 15-5-5L5 21" />
+        </symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+        </symbol>
+        <symbol id="i-frame" viewBox="0 0 24 24">
+          <path d="M4 4h16v16H4z" />
+          <path d="M4 9h16M4 15h16M9 4v16M15 4v16" />
+        </symbol>
+        <symbol id="i-pen" viewBox="0 0 24 24">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </symbol>
+        <symbol id="i-gift" viewBox="0 0 24 24">
+          <rect x="3" y="8" width="18" height="4" rx="1" />
+          <path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+          <path d="M7.5 8a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 1 1 0 5" />
+        </symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24">
+          <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" />
+        </symbol>
+        <symbol id="i-more" viewBox="0 0 24 24">
+          <circle cx="5" cy="12" r="1" />
+          <circle cx="12" cy="12" r="1" />
+          <circle cx="19" cy="12" r="1" />
+        </symbol>
+        <symbol id="i-download" viewBox="0 0 24 24">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <path d="m7 10 5 5 5-5" />
+          <path d="M12 15V3" />
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24">
+          <path d="M12 5v14M5 12h14" />
+        </symbol>
+        <symbol id="i-book" viewBox="0 0 24 24">
+          <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2Z" />
+          <path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7Z" />
+        </symbol>
+        <symbol id="i-mic" viewBox="0 0 24 24">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+          <path d="M12 19v3" />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24">
+          <path d="m8 5 11 7-11 7Z" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24">
+          <path d="m20 6-11 11-5-5" />
+        </symbol>
+        <symbol id="i-x" viewBox="0 0 24 24">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+          <path d="M21 3v6h-6" />
+        </symbol>
+        <symbol id="i-share" viewBox="0 0 24 24">
+          <circle cx="18" cy="5" r="3" />
+          <circle cx="6" cy="12" r="3" />
+          <circle cx="18" cy="19" r="3" />
+          <path d="m8.6 10.5 6.8-3.9M8.6 13.5l6.8 3.9" />
+        </symbol>
+        <symbol id="i-users" viewBox="0 0 24 24">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+        </symbol>
+        <symbol id="i-sparkles" viewBox="0 0 24 24">
+          <path d="m12 3 1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4Z" />
+          <path d="M5 16l.8 2.2L8 19l-2.2.8L5 22l-.8-2.2L2 19l2.2-.8Z" />
+        </symbol>
+        <symbol id="i-star" viewBox="0 0 24 24">
+          <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1Z" />
+        </symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+        </symbol>
+        <symbol id="i-message" viewBox="0 0 24 24">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />
+        </symbol>
+        <symbol id="i-chevron-right" viewBox="0 0 24 24">
+          <path d="m9 18 6-6-6-6" />
+        </symbol>
+        <symbol id="i-sprig" viewBox="0 0 100 100">
+          <path d="M12 88C28 66 48 48 82 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+          <path d="M28 70C22 58 25 50 34 45c4 8 2 17-6 25Z" fill="currentColor" opacity=".32" />
+          <path d="M43 53C37 41 40 33 49 28c4 8 2 17-6 25Z" fill="currentColor" opacity=".32" />
+          <path d="M58 36C52 24 55 16 64 11c4 8 2 17-6 25Z" fill="currentColor" opacity=".28" />
+          <circle cx="28" cy="66" r="5.5" fill="none" stroke="currentColor" stroke-width="1.2" />
+          <circle cx="45" cy="49" r="4.5" fill="none" stroke="currentColor" stroke-width="1.2" />
+          <circle cx="62" cy="32" r="3.8" fill="none" stroke="currentColor" stroke-width="1.2" />
+          <circle cx="78" cy="20" r="3" fill="currentColor" opacity=".35" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <header class="page-head">
+      <p class="eyebrow">Mockup · /photos</p>
+      <h1>Foto, Photobooth &amp; Buku Ucapan</h1>
+      <p class="lede">
+        Ini mockup HTML untuk semak aliran satu-satu. <b>Belum disambung</b> ke kamera, API foto
+        atau Supabase — semua data di sini contoh.
+      </p>
+      <div class="screen-tabs" id="screenTabs">
+        <button type="button" data-screen="hub" class="active">1 · Hub</button>
+        <button type="button" data-screen="gallery">2 · Galeri</button>
+        <button type="button" data-screen="booth">3 · Photobooth</button>
+        <button type="button" data-screen="editor">4 · Editor</button>
+        <button type="button" data-screen="strip">5 · Photo Strip</button>
+        <button type="button" data-screen="book">6 · Buku Ucapan</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <div class="phone-wrap">
+        <div class="phone">
+          <div class="island"></div>
+          <div class="phone-screen">
+            <div class="status-bar">
+              <span>11:24</span>
+              <span class="status-right">
+                <span class="signal"><i></i><i></i><i></i><i></i></span>
+                <span style="font-size: 9px">5G</span>
+                <span class="battery"></span>
+              </span>
+            </div>
+
+            <div class="screens">
+              <!-- ================= 1. HUB ================= -->
+              <section class="screen active" data-screen="hub">
+                <header class="appbar">
+                  <button type="button" class="icon-btn" data-toast="Mockup: kembali ke jemputan">
+                    <svg class="icon"><use href="#i-arrow-left" /></svg>
+                  </button>
+                  <div class="appbar-title">
+                    <p class="mono">Guest camera</p>
+                    <h2>Aidit &amp; Athirah</h2>
+                  </div>
+                  <button type="button" class="icon-btn ghost" data-toast="Mockup: menu tetamu">
+                    <svg class="icon"><use href="#i-more" /></svg>
+                  </button>
+                </header>
+                <div class="screen-body">
+                  <div class="hero">
+                    <svg class="sprig tl"><use href="#i-sprig" /></svg>
+                    <svg class="sprig br"><use href="#i-sprig" /></svg>
+                    <p class="mono">24 Disember 2026 · Moara Hall</p>
+                    <h1>Tinggalkan sesuatu untuk pengantin</h1>
+                    <p class="script">
+                      Setiap gambar dan ucapan akan jadi memori yang kami simpan.
+                    </p>
+                  </div>
+
+                  <div class="action-grid">
+                    <button type="button" class="action-card" data-go="editor">
+                      <span class="action-icon"><svg class="icon"><use href="#i-camera" /></svg></span>
+                      <b>Ambil Foto</b>
+                      <span>Kamera atau galeri</span>
+                    </button>
+                    <button type="button" class="action-card" data-go="booth">
+                      <span class="action-icon blue"><svg class="icon"><use href="#i-frame" /></svg></span>
+                      <b>Photobooth</b>
+                      <span>Strip 3 · Card 4</span>
+                    </button>
+                    <button type="button" class="action-card" data-go="strip">
+                      <span class="action-icon"><svg class="icon"><use href="#i-grid" /></svg></span>
+                      <b>Photo Strip</b>
+                      <span>Pilih 4–7 gambar</span>
+                    </button>
+                    <button type="button" class="action-card" data-go="editor" data-toast="Mockup: pilih gambar dari telefon dahulu">
+                      <span class="action-icon blue"><svg class="icon"><use href="#i-image" /></svg></span>
+                      <b>Dari Galeri</b>
+                      <span>Pilih dari telefon</span>
+                    </button>
+                    <button type="button" class="action-card" data-go="book">
+                      <span class="action-icon rose"><svg class="icon"><use href="#i-pen" /></svg></span>
+                      <b>Tulis Ucapan</b>
+                      <span>Untuk pengantin</span>
+                    </button>
+                    <button type="button" class="action-card" data-toast="Mockup: Token Kasih dibuka dari jemputan">
+                      <span class="action-icon"><svg class="icon"><use href="#i-gift" /></svg></span>
+                      <b>Token Kasih</b>
+                      <span>Terus kepada pengantin</span>
+                      <span class="mini-badge">Jemputan</span>
+                    </button>
+                  </div>
+
+                  <div class="hub-stats">
+                    <span><b>12</b> foto</span><i></i>
+                    <span><b>8</b> tetamu</span><i></i>
+                    <span><b>5</b> ucapan</span>
+                  </div>
+                </div>
+                <nav class="bottom-nav">
+                  <button type="button" class="nav-item" data-go="gallery">
+                    <svg class="icon"><use href="#i-image" /></svg>
+                    Galeri
+                  </button>
+                  <button type="button" class="nav-plus" data-go="hub" aria-label="Tambah">
+                    <svg class="icon"><use href="#i-plus" /></svg>
+                  </button>
+                  <button type="button" class="nav-item" data-go="book">
+                    <svg class="icon"><use href="#i-book" /></svg>
+                    Buku
+                  </button>
+                </nav>
+              </section>
+
+              <!-- ================= 2. GALLERY ================= -->
+              <section class="screen" data-screen="gallery">
+                <header class="appbar">
+                  <button type="button" class="icon-btn" data-go="hub">
+                    <svg class="icon"><use href="#i-arrow-left" /></svg>
+                  </button>
+                  <div class="appbar-title">
+                    <p class="mono">Dari tetamu kami</p>
+                    <h2>Galeri kenangan</h2>
+                  </div>
+                  <button type="button" class="icon-btn" data-toast="Mockup: muat semula galeri">
+                    <svg class="icon"><use href="#i-refresh" /></svg>
+                  </button>
+                </header>
+                <div class="screen-body">
+                  <div class="stats-card">
+                    <div><b>12</b><span>Foto</span></div>
+                    <div><b>8</b><span>Tetamu</span></div>
+                    <div><b>5</b><span>Ucapan</span></div>
+                    <div class="live"><i></i>LIVE</div>
+                  </div>
+
+                  <div class="gallery-tools">
+                    <div class="segmented" style="flex: 1">
+                      <button type="button" class="active">Galeri</button>
+                      <button type="button" data-go="book">Ucapan</button>
+                    </div>
+                  </div>
+
+                  <div class="gallery-tools">
+                    <div class="filter-row">
+                      <button type="button" class="chip active" data-filter="recent">
+                        <svg class="icon icon-sm"><use href="#i-calendar" /></svg>
+                        Terbaru
+                      </button>
+                      <button type="button" class="chip" data-filter="popular">
+                        <svg class="icon icon-sm"><use href="#i-star" /></svg>
+                        Popular
+                      </button>
+                    </div>
+                    <button type="button" class="chip" data-toast="Mockup: cari nama tetamu">
+                      Cari
+                    </button>
+                  </div>
+
+                  <div class="photo-grid" id="photoGrid">
+                    <article class="photo-card" data-order="1" data-likes="12">
+                      <div class="photo p1 has-img" style="--img: url('../src/assets/moment-1.jpeg')">
+                        <button type="button" class="more" data-toast="Mockup: simpan / kongsi">
+                          <svg class="icon"><use href="#i-more" /></svg>
+                        </button>
+                        <button type="button" class="like" data-like>
+                          <svg class="icon"><use href="#i-heart" /></svg>
+                          <span>12</span>
+                        </button>
+                        <span class="photo-tag"><b>Sofea</b><span>1 bulan lalu</span></span>
+                      </div>
+                    </article>
+                    <article class="photo-card" data-order="2" data-likes="8">
+                      <div class="photo p2 has-img" style="--img: url('../src/assets/moment-2.jpeg')">
+                        <button type="button" class="more" data-toast="Mockup: simpan / kongsi">
+                          <svg class="icon"><use href="#i-more" /></svg>
+                        </button>
+                        <button type="button" class="like" data-like>
+                          <svg class="icon"><use href="#i-heart" /></svg>
+                          <span>8</span>
+                        </button>
+                        <span class="photo-tag"><b>Amir</b><span>1 bulan lalu</span></span>
+                      </div>
+                    </article>
+                    <article class="photo-card" data-order="3" data-likes="21">
+                      <div class="photo p3 has-img" style="--img: url('../src/assets/moment-3.jpeg')">
+                        <button type="button" class="more" data-toast="Mockup: simpan / kongsi">
+                          <svg class="icon"><use href="#i-more" /></svg>
+                        </button>
+                        <button type="button" class="like" data-like>
+                          <svg class="icon"><use href="#i-heart" /></svg>
+                          <span>21</span>
+                        </button>
+                        <span class="photo-tag"><b>Kak Aya</b><span>2 minggu lalu</span></span>
+                      </div>
+                    </article>
+                    <article class="photo-card" data-order="4" data-likes="5">
+                      <div class="photo p4 has-img" style="--img: url('../src/assets/moment-4.jpeg')">
+                        <button type="button" class="more" data-toast="Mockup: simpan / kongsi">
+                          <svg class="icon"><use href="#i-more" /></svg>
+                        </button>
+                        <button type="button" class="like" data-like>
+                          <svg class="icon"><use href="#i-heart" /></svg>
+                          <span>5</span>
+                        </button>
+                        <span class="photo-tag"><b>Eza</b><span>3 minggu lalu</span></span>
+                      </div>
+                    </article>
+                    <article class="photo-card" data-order="5" data-likes="17">
+                      <div class="photo p5 has-img" style="--img: url('../src/assets/moment-5.jpeg')">
+                        <button type="button" class="more" data-toast="Mockup: simpan / kongsi">
+                          <svg class="icon"><use href="#i-more" /></svg>
+                        </button>
+                        <button type="button" class="like" data-like>
+                          <svg class="icon"><use href="#i-heart" /></svg>
+                          <span>17</span>
+                        </button>
+                        <span class="photo-tag"><b>Dh</b><span>1 bulan lalu</span></span>
+                      </div>
+                    </article>
+                    <article class="photo-card" data-order="6" data-likes="3">
+                      <div class="photo p6 has-img" style="--img: url('../src/assets/couple-gallery-1.jpg')">
+                        <button type="button" class="more" data-toast="Mockup: simpan / kongsi">
+                          <svg class="icon"><use href="#i-more" /></svg>
+                        </button>
+                        <button type="button" class="like" data-like>
+                          <svg class="icon"><use href="#i-heart" /></svg>
+                          <span>3</span>
+                        </button>
+                        <span class="photo-tag"><b>Keluarga</b><span>1 bulan lalu</span></span>
+                      </div>
+                    </article>
+                  </div>
+
+                  <p class="script" style="margin-top: 12px; text-align: center; font-size: 13px">
+                    Setiap gambar akan jadi memori yang kami simpan.
+                  </p>
+                </div>
+                <nav class="bottom-nav">
+                  <button type="button" class="nav-item active" data-go="gallery">
+                    <svg class="icon"><use href="#i-image" /></svg>
+                    Galeri
+                  </button>
+                  <button type="button" class="nav-plus" data-go="hub" aria-label="Tambah">
+                    <svg class="icon"><use href="#i-plus" /></svg>
+                  </button>
+                  <button type="button" class="nav-item" data-go="book">
+                    <svg class="icon"><use href="#i-book" /></svg>
+                    Buku
+                  </button>
+                </nav>
+              </section>
+
+              <!-- ================= 3. PHOTOBOOTH ================= -->
+              <section class="screen" data-screen="booth">
+                <header class="appbar">
+                  <button type="button" class="icon-btn" data-go="hub">
+                    <svg class="icon"><use href="#i-arrow-left" /></svg>
+                  </button>
+                  <div class="appbar-title">
+                    <p class="mono">The camera counts you down</p>
+                    <h2>Photobooth</h2>
+                  </div>
+                  <button type="button" class="icon-btn" data-toast="Mockup: tukar bahasa">
+                    BM
+                  </button>
+                </header>
+                <div class="screen-body">
+                  <div class="booth-head">
+                    <h1>Pilih gaya booth</h1>
+                    <p class="script">Kamera akan kira 3-2-1 dan ambil gambar automatik.</p>
+                  </div>
+
+                  <div class="mode-grid" id="boothModes">
+                    <button type="button" class="mode-card active">
+                      <span class="mode-icon strip"></span>
+                      <b>Strip</b>
+                      <span>3 gambar · 2×6</span>
+                    </button>
+                    <button type="button" class="mode-card">
+                      <span class="mode-icon card"></span>
+                      <b>Card</b>
+                      <span>4 gambar · 4×6</span>
+                    </button>
+                    <button type="button" class="mode-card">
+                      <span class="mode-icon pose"></span>
+                      <b>Pose</b>
+                      <span>4 pose</span>
+                    </button>
+                  </div>
+
+                  <div class="section-title">Pose theme</div>
+                  <div class="pose-row">
+                    <button type="button" class="pose-card active"><em>✌️</em><b>Peace</b></button>
+                    <button type="button" class="pose-card"><em>🫶</em><b>Heart</b></button>
+                    <button type="button" class="pose-card"><em>😜</em><b>Silly</b></button>
+                    <button type="button" class="pose-card"><em>🤝</em><b>Duo</b></button>
+                  </div>
+
+                  <p class="booth-note">
+                    Pose asal sahaja — bukan SpongeBob atau Minion. Boleh tukar kepada 4 reference
+                    foto pilihan pengantin.
+                  </p>
+
+                  <div class="booth-cta">
+                    <button type="button" class="primary-btn" data-go="editor">
+                      Start the booth
+                      <svg class="icon icon-sm"><use href="#i-chevron-right" /></svg>
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- ================= 4. EDITOR ================= -->
+              <section class="screen" data-screen="editor">
+                <header class="appbar">
+                  <button type="button" class="icon-btn" data-go="hub">
+                    <svg class="icon"><use href="#i-arrow-left" /></svg>
+                  </button>
+                  <div class="appbar-title">
+                    <p class="mono">Step 2 · Preview</p>
+                    <h2>Editor</h2>
+                  </div>
+                  <button type="button" class="icon-btn ghost" data-toast="Mockup: tutup editor">
+                    <svg class="icon"><use href="#i-x" /></svg>
+                  </button>
+                </header>
+                <div class="screen-body">
+                  <div class="editor-preview">
+                    <div class="photo p2 has-img" style="--img: url('../src/assets/moment-13.jpeg')"></div>
+                    <span class="frame-stamp">24 · 12 · 26</span>
+                    <div class="frame-caption">
+                      <p>Moments from</p>
+                      <b>Aidit &amp; Athirah</b>
+                    </div>
+                  </div>
+
+                  <div class="editor-tabs">
+                    <button type="button" data-panel="look">LOOK</button>
+                    <button type="button" class="active" data-panel="frame">FRAME</button>
+                    <button type="button" data-panel="wish">WISH</button>
+                  </div>
+
+                  <div class="editor-panel" data-panel="look">
+                    <div class="thumb-row">
+                      <button type="button" class="thumb active">
+                        <span class="thumb-swatch"></span>Original
+                      </button>
+                      <button type="button" class="thumb">
+                        <span class="thumb-swatch warm"></span>Warm
+                      </button>
+                      <button type="button" class="thumb">
+                        <span class="thumb-swatch gold"></span>Golden
+                      </button>
+                      <button type="button" class="thumb">
+                        <span class="thumb-swatch soft"></span>Soft
+                      </button>
+                      <button type="button" class="thumb">
+                        <span class="thumb-swatch bw"></span>B&amp;W
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="editor-panel active" data-panel="frame">
+                    <div class="thumb-row">
+                      <button type="button" class="thumb active">
+                        <span class="thumb-swatch frame-a"></span>Polaroid
+                      </button>
+                      <button type="button" class="thumb">
+                        <span class="thumb-swatch frame-b"></span>Dusty
+                      </button>
+                      <button type="button" class="thumb">
+                        <span class="thumb-swatch frame-c"></span>Crest
+                      </button>
+                      <button type="button" class="thumb">
+                        <span class="thumb-swatch frame-d"></span>Botanical
+                      </button>
+                      <button type="button" class="thumb">
+                        <span class="thumb-swatch frame-e"></span>Midnight
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="editor-panel" data-panel="wish">
+                    <div class="wish-compose-preview">
+                      <textarea placeholder="Tulis ucapan pada foto..."></textarea>
+                      <div class="wish-style-row">
+                        <button type="button" class="active">Script</button>
+                        <button type="button">Serif</button>
+                        <button type="button">Mono</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="editor-actions">
+                    <button type="button" class="secondary-btn" data-go="booth">
+                      <svg class="icon icon-sm"><use href="#i-refresh" /></svg>
+                      Retake
+                    </button>
+                    <button type="button" class="primary-btn" data-go="strip">
+                      Post photo
+                      <svg class="icon icon-sm"><use href="#i-chevron-right" /></svg>
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- ================= 5. STRIP ================= -->
+              <section class="screen" data-screen="strip">
+                <header class="appbar">
+                  <button type="button" class="icon-btn" data-go="editor">
+                    <svg class="icon"><use href="#i-arrow-left" /></svg>
+                  </button>
+                  <div class="appbar-title">
+                    <p class="mono">Step 3 · Susun gambar</p>
+                    <h2>Your photo strip</h2>
+                  </div>
+                  <button type="button" class="icon-btn ghost" data-go="gallery">
+                    <svg class="icon"><use href="#i-x" /></svg>
+                  </button>
+                </header>
+                <div class="screen-body">
+                  <div class="strip-head">
+                    <p class="mono">Pick up to 7 of your shots · 5/7</p>
+                    <h1>Pilih gambar untuk strip</h1>
+                    <p class="script">Lebih sedikit gambar, lebih banyak ulangan.</p>
+                  </div>
+
+                  <div class="selected-row">
+                    <button type="button" class="add-shot" data-toast="Mockup: pilih dari telefon">
+                      <svg class="icon"><use href="#i-plus" /></svg>
+                      Dari telefon
+                    </button>
+                    <div class="shot">
+                      <div class="photo p1 has-img" style="--img: url('../src/assets/moment-6.jpeg')"></div>
+                      <span class="num">1</span>
+                    </div>
+                    <div class="shot">
+                      <div class="photo p2 has-img" style="--img: url('../src/assets/moment-7.jpeg')"></div>
+                      <span class="num">2</span>
+                    </div>
+                    <div class="shot">
+                      <div class="photo p3 has-img" style="--img: url('../src/assets/moment-8.jpeg')"></div>
+                      <span class="num">3</span>
+                    </div>
+                    <div class="shot">
+                      <div class="photo p4 has-img" style="--img: url('../src/assets/moment-9.jpeg')"></div>
+                      <span class="num">4</span>
+                    </div>
+                    <div class="shot">
+                      <div class="photo p5 has-img" style="--img: url('../src/assets/moment-10.jpeg')"></div>
+                      <span class="num">5</span>
+                    </div>
+                  </div>
+
+                  <div class="section-title">
+                    <span>Layout</span>
+                    <span>5 pilihan</span>
+                  </div>
+                  <div class="layout-grid">
+                    <button type="button" class="layout-card">
+                      <span class="layout-preview l1"></span>
+                      2×6
+                    </button>
+                    <button type="button" class="layout-card">
+                      <span class="layout-preview l2"></span>
+                      4×6
+                    </button>
+                    <button type="button" class="layout-card">
+                      <span class="layout-preview l3"></span>
+                      Polaroid
+                    </button>
+                    <button type="button" class="layout-card">
+                      <span class="layout-preview l4"></span>
+                      Film
+                    </button>
+                    <button type="button" class="layout-card active">
+                      <span class="layout-preview l5"></span>
+                      Grid
+                    </button>
+                  </div>
+
+                  <div class="strip-preview-wrap">
+                    <div class="strip-preview">
+                      <div class="strip-grid">
+                        <div class="strip-photo"><div class="photo p1 has-img" style="--img: url('../src/assets/moment-6.jpeg')"></div></div>
+                        <div class="strip-photo"><div class="photo p2 has-img" style="--img: url('../src/assets/moment-7.jpeg')"></div></div>
+                        <div class="strip-photo"><div class="photo p3 has-img" style="--img: url('../src/assets/moment-8.jpeg')"></div></div>
+                        <div class="strip-photo"><div class="photo p4 has-img" style="--img: url('../src/assets/moment-9.jpeg')"></div></div>
+                      </div>
+                      <p class="strip-caption">
+                        <b>Aidit &amp; Athirah</b>
+                        24 · 12 · 26
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="editor-actions strip-actions">
+                    <button type="button" class="secondary-btn" data-go="gallery">
+                      Post to album
+                    </button>
+                    <button type="button" class="primary-btn" data-toast="Mockup: save / share gambar">
+                      <svg class="icon icon-sm"><use href="#i-share" /></svg>
+                      Save / share
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- ================= 6. BOOK ================= -->
+              <section class="screen" data-screen="book">
+                <header class="appbar">
+                  <button type="button" class="icon-btn" data-go="hub">
+                    <svg class="icon"><use href="#i-arrow-left" /></svg>
+                  </button>
+                  <div class="appbar-title">
+                    <p class="mono">Dari tetamu kami</p>
+                    <h2>Buku Ucapan</h2>
+                  </div>
+                  <button type="button" class="icon-btn ghost" data-toast="Mockup: menu ucapan">
+                    <svg class="icon"><use href="#i-more" /></svg>
+                  </button>
+                </header>
+                <div class="screen-body">
+                  <div class="book-hero">
+                    <h1>Ucapan &amp; doa</h1>
+                    <p class="script">Setiap kata jadi doa untuk Aidit &amp; Athirah.</p>
+                  </div>
+
+                  <div class="segmented book-tabs">
+                    <button type="button" class="active">Semua</button>
+                    <button type="button" data-toast="Mockup: tapisan ucapan suara">Suara</button>
+                  </div>
+
+                  <div class="wish-list">
+                    <article class="wish-card">
+                      <div class="wish-head">
+                        <span class="avatar">S</span>
+                        <div><b>Sofea</b><span>1 bulan lalu</span></div>
+                        <button type="button" class="like liked" data-like>
+                          <svg class="icon"><use href="#i-heart" /></svg>
+                          <span>4</span>
+                        </button>
+                      </div>
+                      <p>“Hujan pun tetap bahagia. Semoga Aidit &amp; Athirah kekal sampai Jannah.”</p>
+                    </article>
+
+                    <article class="wish-card">
+                      <div class="wish-head">
+                        <span class="avatar">A</span>
+                        <div><b>Amir</b><span>1 bulan lalu</span></div>
+                        <span class="voice-badge">VOICE</span>
+                        <button type="button" class="like" data-like>
+                          <svg class="icon"><use href="#i-heart" /></svg>
+                          <span>2</span>
+                        </button>
+                      </div>
+                      <div class="voice-player">
+                        <button type="button" class="play" data-toast="Mockup: main ucapan suara">
+                          <svg class="icon"><use href="#i-play" /></svg>
+                        </button>
+                        <div class="wave">
+                          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                        </div>
+                        <span>0:18</span>
+                      </div>
+                    </article>
+
+                    <article class="wish-card">
+                      <div class="wish-head">
+                        <span class="avatar">K</span>
+                        <div><b>Kak Aya</b><span>2 minggu lalu</span></div>
+                        <button type="button" class="like" data-like>
+                          <svg class="icon"><use href="#i-heart" /></svg>
+                          <span>7</span>
+                        </button>
+                      </div>
+                      <p>“Semoga berbahagia dan kekal ke Jannah. Love you both.”</p>
+                    </article>
+
+                    <article class="wish-card">
+                      <div class="wish-head">
+                        <span class="avatar">D</span>
+                        <div><b>Dh</b><span>3 minggu lalu</span></div>
+                        <button type="button" class="like" data-like>
+                          <svg class="icon"><use href="#i-heart" /></svg>
+                          <span>1</span>
+                        </button>
+                      </div>
+                      <p>“Tahniah Aidit dan Athirah. Moga majlis berjalan lancar.”</p>
+                    </article>
+                  </div>
+
+                  <div class="book-cta">
+                    <button type="button" class="primary-btn" id="openWishSheet">
+                      <svg class="icon icon-sm"><use href="#i-pen" /></svg>
+                      Tulis ucapan
+                    </button>
+                  </div>
+                </div>
+                <nav class="bottom-nav">
+                  <button type="button" class="nav-item" data-go="gallery">
+                    <svg class="icon"><use href="#i-image" /></svg>
+                    Galeri
+                  </button>
+                  <button type="button" class="nav-plus" data-go="hub" aria-label="Tambah">
+                    <svg class="icon"><use href="#i-plus" /></svg>
+                  </button>
+                  <button type="button" class="nav-item active" data-go="book">
+                    <svg class="icon"><use href="#i-book" /></svg>
+                    Buku
+                  </button>
+                </nav>
+
+                <div class="sheet" id="wishSheet">
+                  <div class="sheet-card">
+                    <div class="sheet-head">
+                      <div>
+                        <p class="mono">Untuk pengantin</p>
+                        <h2>Tulis ucapan</h2>
+                      </div>
+                      <button type="button" class="icon-btn ghost" id="closeWishSheet">
+                        <svg class="icon"><use href="#i-x" /></svg>
+                      </button>
+                    </div>
+                    <label class="sheet-field">
+                      <span>Nama anda</span>
+                      <input type="text" placeholder="Contoh: Pakcik Din &amp; Keluarga" />
+                    </label>
+                    <label class="sheet-field">
+                      <span>Ucapan &amp; doa</span>
+                      <textarea placeholder="Tahniah pengantin baru..."></textarea>
+                    </label>
+                    <div class="sheet-actions">
+                      <button type="button" class="secondary-btn" id="cancelWishSheet">Batal</button>
+                      <button type="button" class="primary-btn" id="submitWishSheet">
+                        <svg class="icon icon-sm"><use href="#i-check" /></svg>
+                        Hantar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div class="toast" id="toast"></div>
+          </div>
+        </div>
+
+        <div class="phone-controls">
+          <button type="button" id="prevScreen">
+            <svg class="icon icon-sm"><use href="#i-arrow-left" /></svg>
+            Sebelum
+          </button>
+          <span class="counter" id="screenCounter">1 / 6</span>
+          <button type="button" id="nextScreen">
+            Seterusnya
+            <svg class="icon icon-sm" style="transform: rotate(180deg)"><use href="#i-arrow-left" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <aside class="notes" id="notes">
+        <article class="note active" data-note="hub">
+          <p class="mono">Skrin 1 · Hub</p>
+          <h2>Tinggalkan sesuatu</h2>
+          <p>
+            Ini ganti 3 butang panjang sekarang dengan 6 tile supaya tetamu nampak semua pilihan
+            serta-merta.
+          </p>
+          <ul>
+            <li><b>Ambil Foto</b> — satu gambar → editor.</li>
+            <li><b>Photobooth</b> — multi-shot → editor → strip.</li>
+            <li><b>Photo Strip</b> — builder baru.</li>
+            <li><b>Dari Galeri</b> — pilih gambar → editor.</li>
+            <li><b>Tulis Ucapan</b> — guna table <b>wishes</b> sedia ada.</li>
+            <li><b>Token Kasih</b> — link ke bahagian Salam Kaut dalam jemputan.</li>
+          </ul>
+          <div class="status">
+            Mockup UI sahaja. Butang akan disambung satu-satu selepas awak approve susunan ini.
+          </div>
+        </article>
+
+        <article class="note" data-note="gallery">
+          <p class="mono">Skrin 2 · Galeri</p>
+          <h2>Feed + stats</h2>
+          <p>
+            Tambah stats, tab, filter dan time-ago atas galeri sedia ada. Like, lightbox dan
+            download memang dah ada.
+          </p>
+          <ul>
+            <li><b>Stats</b> — foto, tetamu, ucapan, LIVE.</li>
+            <li><b>Tab</b> — Galeri / Ucapan.</li>
+            <li><b>Filter</b> — Terbaru / Popular (susun ikut likes).</li>
+            <li><b>Kad foto</b> — nama, time-ago, like, more menu.</li>
+            <li><b>Bottom nav</b> — Galeri / + / Buku.</li>
+          </ul>
+          <div class="status green">
+            Likes &amp; download sedia ada. Stats perlu tambah count dalam API foto (kecil).
+          </div>
+        </article>
+
+        <article class="note" data-note="booth">
+          <p class="mono">Skrin 3 · Photobooth</p>
+          <h2>Multi-shot camera</h2>
+          <p>
+            Kamera sekarang ambil satu gambar. Di sini kita tambah countdown dan 3/4 shot dalam
+            satu sesi.
+          </p>
+          <ul>
+            <li><b>Strip</b> — 3 gambar, layout 2×6.</li>
+            <li><b>Card</b> — 4 gambar, layout 4×6.</li>
+            <li><b>Pose</b> — 4 pose, guna pose asal (bukan kartun berhak cipta).</li>
+            <li><b>Countdown</b> — 3-2-1, flash, auto-capture.</li>
+          </ul>
+          <div class="status">
+            Belum ada dalam app. Perlu komponen kamera multi-shot; tiada perubahan backend.
+          </div>
+        </article>
+
+        <article class="note" data-note="editor">
+          <p class="mono">Skrin 4 · Editor</p>
+          <h2>Look / Frame / Wish</h2>
+          <p>
+            Selepas capture, tetamu boleh tukar filter, pilih bingkai dan tulis ucapan atas foto
+            sebelum post.
+          </p>
+          <ul>
+            <li><b>Look</b> — filter sedia ada.</li>
+            <li><b>Frame</b> — 10 template sedia ada.</li>
+            <li><b>Wish</b> — teks atas foto (baru).</li>
+            <li><b>Retake / Post</b> — aliran jelas.</li>
+          </ul>
+          <div class="status blue">
+            Frame sedia ada. Teks atas foto boleh dibuat dengan canvas; tiada schema baru.
+          </div>
+        </article>
+
+        <article class="note" data-note="strip">
+          <p class="mono">Skrin 5 · Photo Strip</p>
+          <h2>Susun 4–7 gambar</h2>
+          <p>
+            Builder untuk pilih gambar dari booth atau telefon, susun dalam layout strip/card,
+            kemudian upload satu gambar akhir.
+          </p>
+          <ul>
+            <li><b>Selected row</b> — 5/7, tambah dari telefon.</li>
+            <li><b>Layout</b> — 2×6, 4×6, polaroid, film, grid.</li>
+            <li><b>Preview</b> — gambar akhir sebelum post.</li>
+            <li><b>Post / Save</b> — upload atau download/share.</li>
+          </ul>
+          <div class="status green">
+            Renderer sedia ada dah terima <b>Blob[]</b>. Cuma perlu tambah layout dan UI.
+          </div>
+        </article>
+
+        <article class="note" data-note="book">
+          <p class="mono">Skrin 6 · Buku Ucapan</p>
+          <h2>Ucapan + suara</h2>
+          <p>
+            Buku ucapan guna table <b>wishes</b> yang sama dengan jemputan. Voice wish ialah fasa
+            akhir sebab perlu R2 audio + D1.
+          </p>
+          <ul>
+            <li><b>Senarai ucapan</b> — teks, masa, like.</li>
+            <li><b>Voice wish</b> — contoh player; fasa 3.</li>
+            <li><b>Tulis ucapan</b> — bottom sheet.</li>
+            <li><b>Bottom nav</b> — Galeri / + / Buku.</li>
+          </ul>
+          <div class="status">
+            Teks ucapan boleh guna Supabase sedia ada. Voice perlu backend baru.
+          </div>
+        </article>
+      </aside>
+    </main>
+
+    <script>
+      const screens = ["hub", "gallery", "booth", "editor", "strip", "book"];
+      let current = "hub";
+      let toastTimer = null;
+
+      const tabs = document.querySelectorAll("#screenTabs button");
+      const screenEls = document.querySelectorAll(".screen");
+      const noteEls = document.querySelectorAll(".note");
+      const counter = document.getElementById("screenCounter");
+
+      function showScreen(id) {
+        if (!screens.includes(id)) return;
+        current = id;
+
+        screenEls.forEach((el) => el.classList.toggle("active", el.dataset.screen === id));
+        noteEls.forEach((el) => el.classList.toggle("active", el.dataset.note === id));
+        tabs.forEach((el) => el.classList.toggle("active", el.dataset.screen === id));
+        counter.textContent = `${screens.indexOf(id) + 1} / ${screens.length}`;
+
+        const activeScreen = document.querySelector(`.screen[data-screen="${id}"]`);
+        if (activeScreen) {
+          const body = activeScreen.querySelector(".screen-body");
+          if (body) body.scrollTop = 0;
+        }
+      }
+
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+      }
+
+      document.querySelectorAll("[data-go]").forEach((button) => {
+        button.addEventListener("click", () => showScreen(button.dataset.go));
+      });
+
+      document.querySelectorAll("[data-toast]").forEach((button) => {
+        button.addEventListener("click", () => showToast(button.dataset.toast));
+      });
+
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => showScreen(tab.dataset.screen));
+      });
+
+      document.getElementById("prevScreen").addEventListener("click", () => {
+        const index = screens.indexOf(current);
+        showScreen(screens[(index - 1 + screens.length) % screens.length]);
+      });
+
+      document.getElementById("nextScreen").addEventListener("click", () => {
+        const index = screens.indexOf(current);
+        showScreen(screens[(index + 1) % screens.length]);
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowLeft") document.getElementById("prevScreen").click();
+        if (event.key === "ArrowRight") document.getElementById("nextScreen").click();
+      });
+
+      // Booth mode selection
+      document.querySelectorAll("#boothModes .mode-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          document.querySelectorAll("#boothModes .mode-card").forEach((item) => item.classList.remove("active"));
+          card.classList.add("active");
+        });
+      });
+
+      // Pose selection
+      document.querySelectorAll(".pose-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          document.querySelectorAll(".pose-card").forEach((item) => item.classList.remove("active"));
+          card.classList.add("active");
+        });
+      });
+
+      // Editor tabs
+      document.querySelectorAll(".editor-tabs button").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const panel = tab.dataset.panel;
+          document.querySelectorAll(".editor-tabs button").forEach((item) => item.classList.remove("active"));
+          tab.classList.add("active");
+          document.querySelectorAll(".editor-panel").forEach((item) => {
+            item.classList.toggle("active", item.dataset.panel === panel);
+          });
+        });
+      });
+
+      // Thumb selection
+      document.querySelectorAll(".thumb").forEach((thumb) => {
+        thumb.addEventListener("click", () => {
+          thumb.parentElement.querySelectorAll(".thumb").forEach((item) => item.classList.remove("active"));
+          thumb.classList.add("active");
+        });
+      });
+
+      // Layout selection
+      document.querySelectorAll(".layout-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          document.querySelectorAll(".layout-card").forEach((item) => item.classList.remove("active"));
+          card.classList.add("active");
+        });
+      });
+
+      // Likes
+      document.querySelectorAll("[data-like]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const count = button.querySelector("span");
+          const isLiked = button.classList.toggle("liked");
+          if (count) {
+            const value = Number(count.textContent) || 0;
+            count.textContent = String(Math.max(0, value + (isLiked ? 1 : -1)));
+          }
+        });
+      });
+
+      // Gallery filter
+      const photoGrid = document.getElementById("photoGrid");
+      document.querySelectorAll("[data-filter]").forEach((button) => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll("[data-filter]").forEach((item) => item.classList.remove("active"));
+          button.classList.add("active");
+          const mode = button.dataset.filter;
+          const cards = Array.from(photoGrid.querySelectorAll(".photo-card"));
+          cards.sort((a, b) => {
+            if (mode === "popular") {
+              return Number(b.dataset.likes) - Number(a.dataset.likes);
+            }
+            return Number(a.dataset.order) - Number(b.dataset.order);
+          });
+          cards.forEach((card) => photoGrid.appendChild(card));
+          showToast(mode === "popular" ? "Disusun ikut paling popular" : "Disusun ikut terbaru");
+        });
+      });
+
+      // Wish sheet
+      const wishSheet = document.getElementById("wishSheet");
+      const openWishSheet = document.getElementById("openWishSheet");
+      const closeWishSheet = document.getElementById("closeWishSheet");
+      const cancelWishSheet = document.getElementById("cancelWishSheet");
+      const submitWishSheet = document.getElementById("submitWishSheet");
+
+      const openWish = () => wishSheet.classList.add("open");
+      const closeWish = () => wishSheet.classList.remove("open");
+
+      openWishSheet.addEventListener("click", openWish);
+      closeWishSheet.addEventListener("click", closeWish);
+      cancelWishSheet.addEventListener("click", closeWish);
+      submitWishSheet.addEventListener("click", () => {
+        closeWish();
+        showToast("Mockup: ucapan dihantar ke buku ucapan");
+      });
+      wishSheet.addEventListener("click", (event) => {
+        if (event.target === wishSheet) closeWish();
+      });
+
+      // Start on hub
+      showScreen("hub");
+    </script>
+  </body>
+</html>

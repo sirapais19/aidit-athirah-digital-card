@@ -73,12 +73,13 @@ Buka Supabase → SQL Editor. Run satu-satu:
 
 1. `supabase/wishes.sql` — kalau belum
 2. `supabase/gift_registry.sql` — kalau belum
-3. `supabase/update_rsvp_entry.sql`
-4. `supabase/invitation_opens.sql`
-5. `supabase/journey_interactions.sql` — re-run untuk trigger rate limit
-6. `supabase/reports.sql` — re-run (tambah donation views + gift_title)
-7. `supabase/admin_access.sql` — selepas reports
-8. `supabase/gift_tracking.sql`
+3. `supabase/rsvp_entries_access.sql` — policy insert untuk check-in / Kemaskini RSVP
+4. `supabase/update_rsvp_entry.sql`
+5. `supabase/invitation_opens.sql`
+6. `supabase/journey_interactions.sql` — re-run untuk trigger rate limit
+7. `supabase/reports.sql` — re-run (tambah donation views + gift_title)
+8. `supabase/admin_access.sql` — selepas reports
+9. `supabase/gift_tracking.sql`
 
 Semak:
 

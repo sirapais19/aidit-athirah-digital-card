@@ -193,8 +193,9 @@ const MomentsGallery = () => {
             </Link>
           </div>
         ) : (
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            {visibleGuestPhotos.map((photo) => (
+          <>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {visibleGuestPhotos.map((photo) => (
               <div
                 key={photo.id}
                 className="group relative overflow-hidden rounded-[18px] bg-white/60 shadow-sm transition-transform duration-300 hover:-translate-y-0.5"
@@ -242,6 +243,14 @@ const MomentsGallery = () => {
               </div>
             ))}
           </div>
+          <Link
+            to="/photos"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-[#d7dbea] bg-white/60 px-4 py-2.5 text-[11px] font-medium text-[#64728e] transition-colors hover:bg-white"
+          >
+            <Camera className="h-3.5 w-3.5" />
+            Lihat semua &amp; kongsi foto
+          </Link>
+          </>
         )}
       </section>
 

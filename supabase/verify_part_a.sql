@@ -86,6 +86,13 @@ with checks as (
     where n.nspname = 'public' and p.proname = 'get_gift_status'
   )
 
+  -- ---- Policies -----------------------------------------------------------
+  union all select 'Policy', 'rsvp_entries insert', 'supabase/rsvp_entries_access.sql'
+  where not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'rsvp_entries' and cmd = 'INSERT'
+  )
+
   -- ---- Columns ------------------------------------------------------------
   union all select 'Column', 'gift_reservations.tracking_code', 'supabase/gift_tracking.sql'
   where not exists (
