@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
-import { createUuid, trackInvitationOpen } from "@/lib/tracking";
+import { createUuid, getVisitorId, trackInvitationOpen } from "@/lib/tracking";
 import {
   clearCooldown,
   cooldownMessage,
@@ -27,6 +27,7 @@ import {
   Plane,
   Route,
   Send,
+  Share2,
   Shirt,
   Users,
   Volume2,
@@ -117,6 +118,9 @@ const readStoredCheckIn = (): CheckInRecord | null => {
 const attendanceLabelFor = (value: string) =>
   value === "Attending" ? "Hadir" : value === "Maybe" ? "Mungkin" : "Tidak hadir";
 
+const isMissingRpc = (message: string) =>
+  /could not find the function|function .* does not exist|schema cache/i.test(message);
+
 const friendlyRsvpError = (error: unknown) => {
   const message = error instanceof Error ? error.message : "";
 
@@ -146,6 +150,7 @@ const Index = () => {
   const [showGuideTour, setShowGuideTour] = useState(false);
   const [shouldShowGuideAfterOpen, setShouldShowGuideAfterOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [shareStatus, setShareStatus] = useState<"idle" | "copied">("idle");
   const [wishesRefreshKey, setWishesRefreshKey] = useState(0);
   const [checkIn, setCheckIn] = useState<CheckInRecord | null>(() => readStoredCheckIn());
   const [showCheckIn, setShowCheckIn] = useState(false);
@@ -217,37 +222,158 @@ const Index = () => {
     };
   }, [isOpen]);
 
+  const findExistingRsvp = async (name: string): Promise<RsvpLookupResult[]> => {
+    const { data, error } = await supabase.rpc("lookup_rsvp_by_name", {
+      p_name: name,
+    });
+
+    // Older databases do not have lookup_rsvp_by_name yet; treat that as
+    // "no match" so RSVP submission keeps working.
+    if (error) return [];
+    return Array.isArray(data) ? (data as RsvpLookupResult[]) : [];
+  };
+
+  const updateRsvpRow = async (id: string, entry: RsvpEntry, previousWishes: string) => {
+    const wish = entry.wishes.trim();
+
+    const { data: updated, error: updateError } = await supabase.rpc("update_rsvp_entry_v2", {
+      p_id: id,
+      p_name: entry.name,
+      p_attendance: entry.attendance,
+      p_pax: entry.pax,
+      p_wishes: wish,
+    });
+
+    if (updateError && !isMissingRpc(updateError.message)) {
+      throw new Error(updateError.message);
+    }
+
+    if (!updateError) {
+      if (updated === false) {
+        throw new Error("Rekod RSVP tidak dijumpai.");
+      }
+      setWishesRefreshKey((key) => key + 1);
+      return;
+    }
+
+    // Legacy fallback until supabase/rsvp_wish_link.sql has been run.
+    const { data: legacyData, error: legacyError } = await supabase.rpc("update_rsvp_entry", {
+      p_id: id,
+      p_name: entry.name,
+      p_attendance: entry.attendance,
+      p_pax: entry.pax,
+      p_wishes: wish,
+    });
+
+    if (legacyError) {
+      throw new Error(legacyError.message);
+    }
+
+    if (legacyData === false) {
+      // The device still keeps this check-in, but the row is gone (for example
+      // it was deleted from the dashboard). Save it again with the same id so
+      // the guest's edit is not lost.
+      const { error: insertError } = await supabase.from("rsvp_entries").insert({
+        id,
+        name: entry.name,
+        attendance: entry.attendance,
+        pax: entry.pax,
+        wishes: wish,
+      });
+
+      if (insertError) {
+        throw new Error(insertError.message);
+      }
+    }
+
+    // Older check-ins may have been saved before the wish was mandatory.
+    // When the guest finally adds it, also publish it to the public wish wall.
+    if (previousWishes.trim().length < 3) {
+      const { error: wishError } = await supabase.from("wishes").insert({
+        name: entry.name,
+        message: wish,
+      });
+      if (wishError) {
+        throw new Error(wishError.message);
+      }
+      setWishesRefreshKey((key) => key + 1);
+    }
+  };
+
   const saveRsvpEntry = async (entry: RsvpEntry): Promise<string> => {
     if (isRsvpClosed()) {
       throw new Error("Tempoh RSVP telah tamat.");
     }
 
-    // The wish is mandatory for a new RSVP, so save it first. If it fails we
-    // stop before creating an RSVP row without a wish.
-    if (entry.wishes) {
+    const wish = entry.wishes.trim();
+    if (wish.length < 3) {
+      throw new Error("Sila tinggalkan ucapan untuk pengantin (sekurang-kurangnya 3 aksara).");
+    }
+
+    // A guest may RSVP again from another device. Look for an existing record
+    // with the same name and ask whether to update it instead of creating a
+    // duplicate row. The lookup RPC only returns a tiny summary, and guests can
+    // always decline when the name belongs to someone else.
+    const matches = await findExistingRsvp(entry.name).catch(() => []);
+    if (matches.length > 0) {
+      const latest = matches[0];
+      const when = new Date(latest.created_at).toLocaleDateString("ms-MY", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+
+      const reuse = window.confirm(
+        `Kami jumpa RSVP sedia ada untuk nama "${latest.name}" (dihantar ${when}).\n\n` +
+          "Klik OK untuk kemaskini rekod itu, atau Cancel untuk simpan sebagai RSVP baru.",
+      );
+
+      if (reuse) {
+        await updateRsvpRow(latest.id, entry, latest.wishes ?? "");
+        return latest.id;
+      }
+    }
+
+    // Generate the ids on the device so the guest can update this exact row
+    // later without needing read/update access on the public table.
+    const id = createUuid();
+    const wishId = createUuid();
+
+    const { error: rpcError } = await supabase.rpc("create_rsvp_entry", {
+      p_id: id,
+      p_wish_id: wishId,
+      p_name: entry.name,
+      p_attendance: entry.attendance,
+      p_pax: entry.pax,
+      p_wishes: wish,
+      p_visitor_id: getVisitorId(),
+    });
+
+    if (rpcError) {
+      if (!isMissingRpc(rpcError.message)) {
+        throw new Error(rpcError.message);
+      }
+
+      // Legacy fallback until supabase/rsvp_wish_link.sql has been run.
       const { error: wishError } = await supabase.from("wishes").insert({
         name: entry.name,
-        message: entry.wishes,
+        message: wish,
       });
       if (wishError) {
         throw new Error(wishError.message);
       }
-    }
 
-    // Generate the id on the device so the guest can update this exact row later
-    // without needing read/update access on the public table.
-    const id = createUuid();
+      const { error: rsvpError } = await supabase.from("rsvp_entries").insert({
+        id,
+        name: entry.name,
+        attendance: entry.attendance,
+        pax: entry.pax,
+        wishes: wish,
+      });
 
-    const { error: rsvpError } = await supabase.from("rsvp_entries").insert({
-      id,
-      name: entry.name,
-      attendance: entry.attendance,
-      pax: entry.pax,
-      wishes: entry.wishes || null,
-    });
-
-    if (rsvpError) {
-      throw new Error(rsvpError.message);
+      if (rsvpError) {
+        throw new Error(rsvpError.message);
+      }
     }
 
     setWishesRefreshKey((key) => key + 1);
@@ -290,41 +416,19 @@ const Index = () => {
       throw new Error("Tiada rekod RSVP pada peranti ini.");
     }
 
-    const { data, error } = await supabase.rpc("update_rsvp_entry", {
-      p_id: checkIn.id,
-      p_name: entry.name,
-      p_attendance: entry.attendance,
-      p_pax: entry.pax,
-      p_wishes: entry.wishes || null,
-    });
-
-    if (error) {
-      throw new Error(error.message);
+    const wish = entry.wishes.trim();
+    if (wish.length < 3) {
+      throw new Error("Sila lengkapkan ucapan untuk pengantin (sekurang-kurangnya 3 aksara).");
     }
 
-    if (data === false) {
-      // The device still keeps this check-in, but the row is gone (for example
-      // it was deleted from the dashboard). Save it again with the same id so
-      // the guest's edit is not lost.
-      const { error: insertError } = await supabase.from("rsvp_entries").insert({
-        id: checkIn.id,
-        name: entry.name,
-        attendance: entry.attendance,
-        pax: entry.pax,
-        wishes: entry.wishes || null,
-      });
-
-      if (insertError) {
-        throw new Error(insertError.message);
-      }
-    }
+    await updateRsvpRow(checkIn.id, entry, checkIn.wishes);
 
     persistCheckIn({
       ...checkIn,
       name: entry.name,
       attendance: entry.attendance,
       pax: entry.pax,
-      wishes: entry.wishes,
+      wishes: wish,
     });
   };
 
@@ -360,6 +464,40 @@ const Index = () => {
       }
       return next;
     });
+  };
+
+  const shareInvitation = async () => {
+    const guest = guestName && guestName !== "Dear Guest" ? guestName : "";
+    const url = guest
+      ? `${window.location.origin}${window.location.pathname}?to=${encodeURIComponent(guest)}`
+      : `${window.location.origin}${window.location.pathname}`;
+
+    const shareData = {
+      title: "Aidit & Athirah — Jemputan Perkahwinan",
+      text: "Dengan penuh kasih, kami menjemput anda ke majlis perkahwinan Aidit & Athirah.",
+      url,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+        return;
+      }
+
+      await navigator.clipboard.writeText(url);
+      setShareStatus("copied");
+      window.setTimeout(() => setShareStatus("idle"), 2500);
+    } catch (error) {
+      // The guest may have dismissed the share sheet; fall back to copying.
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      try {
+        await navigator.clipboard.writeText(url);
+        setShareStatus("copied");
+        window.setTimeout(() => setShareStatus("idle"), 2500);
+      } catch {
+        // Clipboard blocked; nothing else to do.
+      }
+    }
   };
 
   return (
@@ -406,6 +544,20 @@ const Index = () => {
                   <p className="mt-1 font-display text-lg text-slate-700">Wedding Pass</p>
                 </div>
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void shareInvitation()}
+                    aria-label="Kongsi jemputan"
+                    title={shareStatus === "copied" ? "Pautan disalin" : "Kongsi jemputan"}
+                    className="relative flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#72809c] shadow-sm transition-transform hover:scale-105"
+                  >
+                    <Share2 className="h-4 w-4" />
+                    {shareStatus === "copied" && (
+                      <span className="absolute -bottom-8 right-0 whitespace-nowrap rounded-full bg-slate-800 px-2 py-1 font-mono text-[8px] uppercase tracking-[0.08em] text-white">
+                        Pautan disalin
+                      </span>
+                    )}
+                  </button>
                   <button
                     type="button"
                     onClick={toggleMute}
@@ -1670,6 +1822,15 @@ type RsvpEntry = {
   wishes: string;
 };
 
+type RsvpLookupResult = {
+  id: string;
+  name: string;
+  attendance: string;
+  pax: number;
+  wishes: string | null;
+  created_at: string;
+};
+
 const currency = new Intl.NumberFormat("ms-MY", {
   style: "currency",
   currency: "MYR",
@@ -1994,7 +2155,7 @@ const CheckInGate = ({
       return;
     }
 
-    if (!editing && wishes.trim().length < 3) {
+    if (wishes.trim().length < 3) {
       setError("Sila tinggalkan ucapan untuk pengantin (sekurang-kurangnya 3 aksara).");
       return;
     }
@@ -2231,6 +2392,7 @@ const CheckInGate = ({
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   required
+                  maxLength={120}
                   className="w-full rounded-[10px] border border-[#e4dccb] bg-white px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-[#b0a792] focus:border-[#72809c]"
                   placeholder="Nama anda / keluarga"
                 />
@@ -2306,27 +2468,25 @@ const CheckInGate = ({
                 </div>
               </div>
 
-              {!editing && (
-                <label className="block">
-                  <span className="mb-1 block font-mono text-[7px] uppercase tracking-[0.12em] text-[#9a9182]">
-                    Ucapan &amp; doa{" "}
-                    <span className="normal-case tracking-normal text-[#b0895f]">(wajib)</span>
-                  </span>
-                  <textarea
-                    value={wishes}
-                    onChange={(event) => setWishes(event.target.value)}
-                    rows={5}
-                    required
-                    minLength={3}
-                    maxLength={500}
-                    className="min-h-[120px] w-full resize-y rounded-[10px] border border-[#e4dccb] bg-white px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-[#b0a792] focus:border-[#72809c]"
-                    placeholder="Tinggalkan ucapan untuk pengantin..."
-                  />
-                  <p className="mt-1 text-[9px] leading-relaxed text-slate-400">
-                    Ucapan ini akan dipaparkan di ruangan Dari Tetamu Kami.
-                  </p>
-                </label>
-              )}
+              <label className="block">
+                <span className="mb-1 block font-mono text-[7px] uppercase tracking-[0.12em] text-[#9a9182]">
+                  Ucapan &amp; doa{" "}
+                  <span className="normal-case tracking-normal text-[#b0895f]">(wajib)</span>
+                </span>
+                <textarea
+                  value={wishes}
+                  onChange={(event) => setWishes(event.target.value)}
+                  rows={5}
+                  required
+                  minLength={3}
+                  maxLength={500}
+                  className="min-h-[120px] w-full resize-y rounded-[10px] border border-[#e4dccb] bg-white px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-[#b0a792] focus:border-[#72809c]"
+                  placeholder="Tinggalkan ucapan untuk pengantin..."
+                />
+                <p className="mt-1 text-[9px] leading-relaxed text-slate-400">
+                  Ucapan ini akan dipaparkan di ruangan Dari Tetamu Kami.
+                </p>
+              </label>
 
               {error && (
                 <p className="rounded-[10px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600">
@@ -2381,7 +2541,19 @@ const InfoPopup = ({
   onNavigate: (info: InfoKey) => void;
   onEditRsvp?: () => void;
   onSwitchGuest?: () => void;
-}) => (
+}) => {
+  useEffect(() => {
+    if (!activeInfo) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeInfo, onClose]);
+
+  return (
   <AnimatePresence>
     {activeInfo && activeCard && (
       <motion.div
@@ -2432,7 +2604,8 @@ const InfoPopup = ({
       </motion.div>
     )}
   </AnimatePresence>
-);
+  );
+};
 
 const attendanceOptions = [
   { value: "Attending", label: "Hadir" },
@@ -2629,6 +2802,7 @@ const RsvpForm = ({
             onChange={(event) => setName(event.target.value)}
             className="w-full rounded-[10px] border border-[#e4dccb] bg-white px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-[#b0a792] focus:border-[#72809c]"
             placeholder="Nama anda / keluarga"
+            maxLength={120}
             required
           />
         </label>

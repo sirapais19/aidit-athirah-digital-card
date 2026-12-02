@@ -1,11 +1,13 @@
+import { sendWhatsApp, type WhatsAppEnv } from "../_whatsapp";
+
 type D1PreparedStatement = {
   bind: (...values: unknown[]) => D1PreparedStatement;
   all: () => Promise<{ results?: unknown[] }>;
   run: () => Promise<unknown>;
-  first: () => Promise<{ image_key?: string } | null>;
+  first: () => Promise<Record<string, unknown> | null>;
 };
 
-type Env = {
+type Env = WhatsAppEnv & {
   DB: { prepare: (query: string) => D1PreparedStatement };
   PHOTOS: {
     put: (
@@ -34,8 +36,13 @@ type PhotoRow = {
   liked?: number | string;
 };
 
+const DEFAULT_PHOTO_LIMIT = 80;
+const MAX_PHOTO_LIMIT = 300;
+const MAX_UPLOADS_PER_HOUR = 10;
+
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  // Access-Control-Allow-Origin is added by functions/api/_middleware.ts
+  // after checking the request origin.
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
 };
@@ -59,8 +66,12 @@ export async function onRequestGet(context: {
   env: Env;
 }): Promise<Response> {
   try {
-    const visitorId =
-      new URL(context.request.url).searchParams.get("visitor_id")?.slice(0, 100) ?? "";
+    const url = new URL(context.request.url);
+    const visitorId = url.searchParams.get("visitor_id")?.slice(0, 100) ?? "";
+    const requestedLimit = Number(url.searchParams.get("limit"));
+    const limit = Number.isFinite(requestedLimit) && requestedLimit > 0
+      ? Math.min(MAX_PHOTO_LIMIT, Math.floor(requestedLimit))
+      : DEFAULT_PHOTO_LIMIT;
 
     let result: { results?: unknown[] };
 
@@ -72,21 +83,25 @@ export async function onRequestGet(context: {
          FROM guest_photos p
          WHERE p.is_visible = 1
          ORDER BY p.created_at DESC
-         LIMIT 80`,
+         LIMIT ?`,
       )
-        .bind(visitorId)
+        .bind(visitorId, limit)
         .all();
     } catch (queryError) {
       const message = String(queryError).toLowerCase();
 
       if (message.includes("is_visible")) {
         result = await context.env.DB.prepare(
-          "SELECT id, guest_name, message, image_key, created_at FROM guest_photos ORDER BY created_at DESC LIMIT 80",
-        ).all();
+          "SELECT id, guest_name, message, image_key, created_at FROM guest_photos ORDER BY created_at DESC LIMIT ?",
+        )
+          .bind(limit)
+          .all();
       } else if (message.includes("guest_photo_likes")) {
         result = await context.env.DB.prepare(
-          "SELECT id, guest_name, message, image_key, created_at FROM guest_photos WHERE is_visible = 1 ORDER BY created_at DESC LIMIT 80",
-        ).all();
+          "SELECT id, guest_name, message, image_key, created_at FROM guest_photos WHERE is_visible = 1 ORDER BY created_at DESC LIMIT ?",
+        )
+          .bind(limit)
+          .all();
       } else {
         throw queryError;
       }
@@ -129,10 +144,28 @@ export async function onRequestPost(context: {
       return json({ error: "The photo must be smaller than 15 MB." }, 413);
     }
 
+    const visitorId = String(form.get("visitor_id") || "").trim().slice(0, 100);
     const id = crypto.randomUUID();
     imageKey = `aidit-athirah/${id}.jpg`;
     const guestName = String(form.get("guest_name") || "Tetamu").trim().slice(0, 120) || "Tetamu";
     const message = String(form.get("message") || "").trim().slice(0, 500) || null;
+
+    if (visitorId) {
+      try {
+        const recent = await context.env.DB.prepare(
+          "SELECT COUNT(*) AS count FROM guest_photos WHERE visitor_id = ? AND created_at > datetime('now', '-1 hour')",
+        )
+          .bind(visitorId)
+          .first();
+
+        if (Number(recent?.count) >= MAX_UPLOADS_PER_HOUR) {
+          return json({ error: "Terlalu banyak upload. Sila cuba lagi selepas satu jam." }, 429);
+        }
+      } catch (rateError) {
+        // Older D1 databases may not have visitor_id yet.
+        if (!String(rateError).toLowerCase().includes("visitor_id")) throw rateError;
+      }
+    }
 
     // Read the body fully before writing to R2. Some dev runtimes stall when
     // piping a multipart stream straight into a local R2 binding.
@@ -145,11 +178,33 @@ export async function onRequestPost(context: {
       httpMetadata: { contentType: photo.type },
     });
 
-    await context.env.DB.prepare(
-      "INSERT INTO guest_photos (id, guest_name, message, image_key) VALUES (?, ?, ?, ?)",
-    )
-      .bind(id, guestName, message, imageKey)
-      .run();
+    try {
+      await context.env.DB.prepare(
+        "INSERT INTO guest_photos (id, guest_name, message, image_key, visitor_id) VALUES (?, ?, ?, ?, ?)",
+      )
+        .bind(id, guestName, message, imageKey, visitorId || null)
+        .run();
+    } catch (insertError) {
+      if (!String(insertError).toLowerCase().includes("visitor_id")) throw insertError;
+
+      // Older D1 databases may not have visitor_id yet.
+      await context.env.DB.prepare(
+        "INSERT INTO guest_photos (id, guest_name, message, image_key) VALUES (?, ?, ?, ?)",
+      )
+        .bind(id, guestName, message, imageKey)
+        .run();
+    }
+
+    try {
+      await sendWhatsApp(context.env, {
+        event: "photo",
+        name: guestName,
+        message,
+      });
+    } catch (notifyError) {
+      // Never fail the upload because the notification provider is down.
+      console.error("Unable to send photo WhatsApp notification:", notifyError);
+    }
 
     return json({ id }, 201);
   } catch (error) {

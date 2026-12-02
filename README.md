@@ -35,6 +35,7 @@ The `/photos` page starts with a guest hub (**Ambil Foto, Templat, Dari Galeri, 
 - **Photobooth** — Strip 3, Card 4, and a 4-pose challenge with a 3-2-1 countdown.
 - **Photo Strip** — pick 4–7 photos from the booth or phone, choose a layout (Strip 3, Strip 4, Card 4, Polaroid, Film, Grid), preview, then post or save/share one composed image.
 - **Buku Ucapan** — read and write wishes from the same `wishes` table as the invitation.
+- **Gallery limit** — `/api/photos` accepts `limit` (1–300, default 80). `/photos` requests 300; the invitation preview requests 12.
 
 Photo records are immediately visible in the gallery. To remove a photo, delete its D1 row and the matching R2 object.
 
@@ -54,6 +55,55 @@ If upload shows **“Rangkaian bermasalah. Pastikan API foto sedang berjalan.”
 - Use Wrangler **4.170.0+**. Older 4.166.0 can crash `workerd` after an upload on Windows, which leaves the local API hanging.
 
 Local data lives in `.wrangler/state` (gitignored). Delete that folder and re-run step 1 to reset the gallery. The bindings are declared in `wrangler.toml`; production bindings are still managed in the Cloudflare dashboard.
+
+## WhatsApp notifications (optional)
+
+Cloudflare Pages Function [`functions/api/notify/whatsapp.ts`](functions/api/notify/whatsapp.ts) sends a WhatsApp message when a new RSVP, wish or photo arrives.
+
+### Cloudflare environment variables
+
+Set these in **Cloudflare Pages → Settings → Environment variables**:
+
+- `WHATSAPP_PHONE` — couple's number with country code, e.g. `60123456789`
+- `CALLMEBOT_API_KEY` — API key from [CallMeBot](https://www.callmebot.com/blog/free-api-whatsapp-messages/)
+- `NOTIFY_SECRET` — long random string used by the Supabase webhook
+- **or** `WHATSAPP_WEBHOOK_URL` — a generic JSON webhook (Zapier/Make/your own provider). It receives `{ text, event, name, message, attendance, pax }`.
+
+If neither provider is configured, the endpoint returns `{ ok: true, skipped: true }` and the app continues normally.
+
+### Supabase Database Webhooks
+
+Create these in **Supabase → Database → Webhooks**:
+
+1. Table `rsvp_entries`, event **INSERT**
+   - URL: `https://<your-pages-domain>/api/notify/whatsapp?event=rsvp`
+   - Header: `Authorization: Bearer <NOTIFY_SECRET>`
+2. Table `wishes`, event **INSERT**
+   - URL: `https://<your-pages-domain>/api/notify/whatsapp?event=wish`
+   - Header: `Authorization: Bearer <NOTIFY_SECRET>`
+3. Table `gift_reservations`, event **INSERT**
+   - URL: `https://<your-pages-domain>/api/notify/whatsapp?event=gift`
+   - Header: `Authorization: Bearer <NOTIFY_SECRET>`
+4. Table `donation_confirmations`, event **INSERT**
+   - URL: `https://<your-pages-domain>/api/notify/whatsapp?event=donation`
+   - Header: `Authorization: Bearer <NOTIFY_SECRET>`
+
+Photo uploads call the notifier directly from the Pages Function, so no webhook is needed for photos. Gift and Token Kasih messages include the amount, payment method (if any) and guest message.
+
+Run [`supabase/rsvp_wish_link.sql`](supabase/rsvp_wish_link.sql) first. It adds `wishes.source`; RSVP wishes are stored as `source='rsvp'` and the wish webhook skips them, so the couple gets one combined RSVP message instead of a duplicate wish message.
+
+CallMeBot is a free third-party service; check its current setup instructions and privacy policy. Use `WHATSAPP_WEBHOOK_URL` if you prefer another provider.
+
+## Admin photo moderation
+
+Set `PHOTO_ADMIN_TOKEN` in **Cloudflare Pages → Settings → Environment variables** (any long random string).
+
+Then open `/admin` → **Foto** tab → enter the token. From there the couple can:
+
+- hide/show a guest photo (`is_visible`)
+- delete a photo from D1 and R2
+
+The token is only stored in `sessionStorage`; it is never included in the Vite bundle.
 
 ## Gift registry
 
@@ -139,7 +189,7 @@ order by 2 desc;
 ## RSVP check-in gate (design 08)
 
 - On first open, guests must complete a boarding-pass style check-in before entering the invitation.
-- The check-in form writes to `rsvp_entries`. A wish is **mandatory** for a new RSVP and is saved to `wishes` first; if the wish fails, the RSVP is not created and the guest can retry.
+- The check-in form writes to `rsvp_entries`. A wish is **mandatory** for a new RSVP and is saved to `wishes` first; if the wish fails, the RSVP is not created and the guest can retry. The `rsvp_entries_wish_guard` trigger also blocks empty wishes at the database level.
 - The guest's answer is saved in the browser under `forever-pass-checkin-v1`, so the gate does not appear again on the same device.
 - If the Supabase insert fails, the gate stays open, shows an error and lets the guest retry. It never shows a fake success.
 - The dashboard updates the RSVP card and boarding ticket to **Checked-in** after a successful check-in.
@@ -345,11 +395,16 @@ npx wrangler d1 execute wedding-photos --remote --command "SELECT id, guest_name
 Run these once in the Supabase SQL Editor:
 
 - [`supabase/rsvp_entries_access.sql`](supabase/rsvp_entries_access.sql) — insert policy for check-in / **Kemaskini RSVP**
-- [`supabase/update_rsvp_entry.sql`](supabase/update_rsvp_entry.sql) — **Kemaskini RSVP** (no table change)
+- [`supabase/rsvp_entries_wish_guard.sql`](supabase/rsvp_entries_wish_guard.sql) — database trigger: wish is mandatory for every RSVP
+- [`supabase/update_rsvp_entry.sql`](supabase/update_rsvp_entry.sql) — legacy **Kemaskini RSVP** RPC (kept as fallback)
+- [`supabase/rsvp_wish_link.sql`](supabase/rsvp_wish_link.sql) — link each RSVP to its wish + transactional create/update
+- [`supabase/rate_limits.sql`](supabase/rate_limits.sql) — visitor ids + wish/RSVP rate-limit triggers
+- [`supabase/rsvp_lookup.sql`](supabase/rsvp_lookup.sql) — cross-device RSVP lookup so guests can update instead of duplicating
 - [`supabase/invitation_opens.sql`](supabase/invitation_opens.sql) — open counter
 - [`supabase/journey_interactions.sql`](supabase/journey_interactions.sql) — journey likes, comments + rate-limit trigger (re-run to update)
 - [`supabase/reports.sql`](supabase/reports.sql) — report views + CSV export (re-run for `gift_title` + Token Kasih views)
 - [`supabase/admin_access.sql`](supabase/admin_access.sql) — `/admin` read access (run after reports)
+- [`supabase/privacy_hardening.sql`](supabase/privacy_hardening.sql) — keep donations/gift reservations private + read-only guests
 - [`supabase/gift_tracking.sql`](supabase/gift_tracking.sql) — guest gift status lookup
 - [`supabase/wishes.sql`](supabase/wishes.sql) — if not run yet
 - [`supabase/gift_registry.sql`](supabase/gift_registry.sql) — if not run yet
@@ -357,7 +412,10 @@ Run these once in the Supabase SQL Editor:
 For guest photos on Cloudflare D1:
 
 - New database: `npm run photos:db:init`
-- Existing database (run both):
+- Existing database (run all):
   - `npx wrangler d1 execute wedding-photos --remote --file=cloudflare/guest_photo_visibility.sql`
   - `npx wrangler d1 execute wedding-photos --remote --file=cloudflare/guest_photo_likes.sql`
+  - `npx wrangler d1 execute wedding-photos --remote --file=cloudflare/guest_photo_rate_limit.sql`
+
+Uploads are limited to 10 photos per visitor per hour. The limit uses a local visitor id, so it is a speed bump rather than a hard identity check.
 

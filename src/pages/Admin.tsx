@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   Download,
+  Eye,
+  EyeOff,
   Gift,
   Heart,
   LogOut,
   RefreshCw,
+  Trash2,
   Users,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -84,7 +87,18 @@ type StatsRow = {
   last_open: string | null;
 };
 
-type TabKey = "summary" | "rsvp" | "wishes" | "gifts" | "donations" | "comments";
+type PhotoAdminRow = {
+  id: string;
+  guest_name: string | null;
+  message: string | null;
+  created_at: string;
+  is_visible: boolean;
+  image_url: string;
+};
+
+type TabKey = "summary" | "rsvp" | "wishes" | "gifts" | "donations" | "comments" | "photos";
+
+const photoApiUrl = (import.meta.env.VITE_PHOTO_API_URL as string | undefined)?.replace(/\/$/, "");
 
 const currency = new Intl.NumberFormat("ms-MY", {
   style: "currency",
@@ -197,6 +211,18 @@ const Admin = () => {
   const [summary, setSummary] = useState<SummaryRow | null>(null);
   const [stats, setStats] = useState<StatsRow | null>(null);
   const [donationSummary, setDonationSummary] = useState<DonationSummary | null>(null);
+  const [photoToken, setPhotoToken] = useState(() => {
+    try {
+      return window.sessionStorage.getItem("photo-admin-token") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [photoRows, setPhotoRows] = useState<PhotoAdminRow[]>([]);
+  const [photoLoading, setPhotoLoading] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const [photoActionId, setPhotoActionId] = useState<string | null>(null);
+  const photoTokenRef = useRef(photoToken);
 
   useEffect(() => {
     document.title = "Wedding Admin | Aidit & Athirah";
@@ -300,6 +326,112 @@ const Admin = () => {
     };
   }, [session, refreshKey]);
 
+  useEffect(() => {
+    photoTokenRef.current = photoToken;
+  }, [photoToken]);
+
+  useEffect(() => {
+    if (tab !== "photos" || !session) return;
+
+    const token = photoTokenRef.current.trim();
+    if (!token || !photoApiUrl) {
+      setPhotoRows([]);
+      return;
+    }
+
+    let active = true;
+    setPhotoLoading(true);
+    setPhotoError("");
+
+    void fetch(`${photoApiUrl}/api/photos/admin`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`Photo API returned ${response.status}`);
+        const contentType = response.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+          throw new Error("Admin photo API is not deployed");
+        }
+        return (await response.json()) as { photos?: PhotoAdminRow[] };
+      })
+      .then(({ photos }) => {
+        if (!active) return;
+        setPhotoRows(photos ?? []);
+      })
+      .catch((loadError: unknown) => {
+        if (!active) return;
+        console.error("Failed to load admin photos:", loadError);
+        setPhotoError(
+          "Foto tidak dapat dimuatkan. Pastikan /api/photos/admin sudah di-deploy ke Cloudflare Pages dan token admin betul.",
+        );
+      })
+      .finally(() => {
+        if (active) setPhotoLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [tab, session, refreshKey]);
+
+  const savePhotoToken = (value: string) => {
+    setPhotoToken(value);
+    try {
+      window.sessionStorage.setItem("photo-admin-token", value);
+    } catch {
+      // Storage blocked; the token still works for this session.
+    }
+  };
+
+  const mutatePhoto = async (
+    id: string,
+    action: "hide" | "show" | "delete",
+  ) => {
+    if (!photoApiUrl) return;
+    const token = photoToken.trim();
+    if (!token) {
+      setPhotoError("Masukkan admin token dahulu.");
+      return;
+    }
+    if (action === "delete" && !window.confirm("Padam foto ini dari D1 dan R2?")) {
+      return;
+    }
+
+    setPhotoActionId(id);
+    setPhotoError("");
+
+    try {
+      const response = await fetch(`${photoApiUrl}/api/photos/admin`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ id, action }),
+      });
+
+      if (!response.ok) throw new Error(`Photo API returned ${response.status}`);
+
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        throw new Error("Admin photo API is not deployed");
+      }
+
+      setPhotoRows((current) => {
+        if (action === "delete") return current.filter((photo) => photo.id !== id);
+        return current.map((photo) =>
+          photo.id === id ? { ...photo, is_visible: action === "show" } : photo,
+        );
+      });
+    } catch (actionError) {
+      console.error("Failed to moderate photo:", actionError);
+      setPhotoError("Foto gagal dikemas kini. Cuba lagi.");
+    } finally {
+      setPhotoActionId(null);
+    }
+  };
+
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSigningIn(true);
@@ -346,6 +478,10 @@ const Admin = () => {
     }
     if (tab === "comments") {
       downloadCsv("komen-journey.csv", comments as unknown as Record<string, unknown>[]);
+      return;
+    }
+    if (tab === "photos") {
+      downloadCsv("foto.csv", photoRows as unknown as Record<string, unknown>[]);
       return;
     }
     if (summary) {
@@ -453,6 +589,7 @@ const Admin = () => {
     { key: "gifts", label: "Hadiah", count: gifts.length },
     { key: "donations", label: "Token Kasih", count: donations.length },
     { key: "comments", label: "Komen Journey", count: comments.length },
+    { key: "photos", label: "Foto", count: photoRows.length },
   ];
 
   return (
@@ -777,6 +914,145 @@ const Admin = () => {
                 },
               ]}
             />
+          )}
+
+          {tab === "photos" && (
+            <div>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-400">
+                    D1 · Guest photos
+                  </p>
+                  <h2 className="mt-1 font-display text-xl text-slate-700">Moderasi foto</h2>
+                  <p className="mt-1 font-serif text-sm italic text-slate-500">
+                    Sembunyikan atau padam foto dari galeri awam.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRefreshKey((key) => key + 1)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#e4dccb] bg-white px-3 py-2 text-[10px] font-medium text-slate-600 transition-colors hover:bg-[#f9f7f1]"
+                >
+                  <RefreshCw className={`h-3 w-3 ${photoLoading ? "animate-spin" : ""}`} />
+                  Muat semula
+                </button>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <input
+                  type="password"
+                  value={photoToken}
+                  onChange={(event) => savePhotoToken(event.target.value)}
+                  placeholder="Photo admin token"
+                  className="w-full max-w-[280px] rounded-full border border-[#e4dccb] bg-white px-4 py-2 text-xs text-slate-700 outline-none focus:border-[#72809c]"
+                />
+                <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-slate-400">
+                  Disimpan dalam sessionStorage
+                </span>
+              </div>
+
+              {!photoApiUrl && (
+                <p className="mt-3 rounded-[14px] border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+                  Tetapkan VITE_PHOTO_API_URL untuk buka moderasi foto.
+                </p>
+              )}
+
+              {photoError && (
+                <p className="mt-3 rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+                  {photoError}
+                </p>
+              )}
+
+              {photoLoading ? (
+                <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.16em] text-slate-400">
+                  Memuatkan foto…
+                </p>
+              ) : photoRows.length === 0 ? (
+                <p className="mt-4 rounded-[16px] border border-dashed border-[#e4dccb] bg-white/50 px-4 py-8 text-center text-sm text-slate-500">
+                  Tiada foto atau token belum dimasukkan.
+                </p>
+              ) : (
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {photoRows.map((photo) => (
+                    <div
+                      key={photo.id}
+                      className="overflow-hidden rounded-[16px] border border-[#e4dccb] bg-white/70"
+                    >
+                      <div className="aspect-[4/5] bg-[#e9e2d3]">
+                        {photo.is_visible ? (
+                          <img
+                            src={photo.image_url}
+                            alt={`Gambar daripada ${photo.guest_name || "tetamu"}`}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-500">
+                            <EyeOff className="h-7 w-7" />
+                            <span className="font-mono text-[7px] uppercase tracking-[0.12em]">
+                              Disembunyikan
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="p-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="truncate text-sm font-semibold text-slate-700">
+                            {photo.guest_name || "Tetamu"}
+                          </p>
+                          <span
+                            className={`shrink-0 font-mono text-[6px] uppercase tracking-[0.1em] ${
+                              photo.is_visible ? "text-emerald-600" : "text-amber-600"
+                            }`}
+                          >
+                            {photo.is_visible ? "Visible" : "Hidden"}
+                          </span>
+                        </div>
+                        {photo.message && (
+                          <p className="mt-1 line-clamp-2 font-serif text-xs italic leading-relaxed text-slate-500">
+                            {photo.message}
+                          </p>
+                        )}
+                        <p className="mt-1 font-mono text-[7px] uppercase tracking-[0.1em] text-slate-400">
+                          {formatDate(photo.created_at)}
+                        </p>
+                        <div className="mt-2 flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void mutatePhoto(photo.id, photo.is_visible ? "hide" : "show")
+                            }
+                            disabled={photoActionId === photo.id}
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#e4dccb] bg-white px-3 py-2 text-[10px] font-medium text-slate-600 disabled:opacity-50"
+                          >
+                            {photo.is_visible ? (
+                              <EyeOff className="h-3 w-3" />
+                            ) : (
+                              <Eye className="h-3 w-3" />
+                            )}
+                            {photo.is_visible ? "Sembunyi" : "Papar"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void mutatePhoto(photo.id, "delete")}
+                            disabled={photoActionId === photo.id}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] font-medium text-rose-700 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Padam
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <p className="mt-3 font-serif text-xs italic leading-relaxed text-slate-400">
+                Set <span className="font-mono not-italic">PHOTO_ADMIN_TOKEN</span> dalam Cloudflare
+                Pages. Foto yang disembunyikan tidak dimuatkan dalam galeri awam.
+              </p>
+            </div>
           )}
         </section>
 

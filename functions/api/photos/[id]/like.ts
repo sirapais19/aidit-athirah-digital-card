@@ -9,7 +9,8 @@ type Env = {
 };
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  // Access-Control-Allow-Origin is added by functions/api/_middleware.ts
+  // after checking the request origin.
   "Access-Control-Allow-Methods": "POST,OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
 };

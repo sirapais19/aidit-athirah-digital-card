@@ -33,275 +33,20 @@ import { supabase } from "@/lib/supabase";
 import { ALL_PHOTO_TEMPLATES, getPhotoTemplateById } from "@/data/photoTemplates";
 import { composePhotoWithTemplate, getTemplateThumbnailUrl } from "@/lib/photoTemplateRenderer";
 
-const MAX_FILE_MB = 15;
-const photoApiUrl = (import.meta.env.VITE_PHOTO_API_URL as string | undefined)?.replace(/\/$/, "");
-const isLocalPhotoApi = Boolean(
-  photoApiUrl && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(photoApiUrl),
-);
-
-type GuestPhoto = {
-  id: string;
-  guest_name: string | null;
-  message: string | null;
-  image_url: string;
-  created_at: string;
-  likes: number;
-  liked: boolean;
-};
-
-type PendingPhoto = {
-  rawBlob: Blob;
-  blob: Blob;
-  previewUrl: string;
-  templateId: string | null;
-  locked?: boolean;
-};
-
-type WishRow = {
-  id: string;
-  name: string | null;
-  message: string;
-  created_at: string;
-};
-
-const timeAgo = (value: string) => {
-  const timestamp = new Date(value).getTime();
-  if (!Number.isFinite(timestamp)) return "";
-
-  const diff = Math.max(0, Date.now() - timestamp);
-  const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return "baru sahaja";
-  if (minutes < 60) return `${minutes} minit lalu`;
-
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} jam lalu`;
-
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days} hari lalu`;
-
-  const months = Math.floor(days / 30);
-  if (months < 12) return `${months} bulan lalu`;
-
-  return `${Math.floor(months / 12)} tahun lalu`;
-};
-
-const malaysiaDate = (value: Date) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(value);
-
-const photoBarcodeBars = Array.from({ length: 26 }, (_, index) => ({
-  width: index % 5 === 0 ? 2 : 1,
-  height: 10 + ((index * 7) % 14),
-}));
-
-const PhotoBarcode = ({
-  className = "",
-  tone = "blue",
-}: {
-  className?: string;
-  tone?: "blue" | "brown";
-}) => (
-  <div className={`flex items-end justify-center gap-[1.5px] ${className}`} aria-hidden="true">
-    {photoBarcodeBars.map((bar, index) => (
-      <span
-        key={index}
-        className="rounded-sm"
-        style={{
-          width: bar.width,
-          height: bar.height,
-          backgroundColor:
-            tone === "brown" ? "rgba(109, 86, 60, 0.7)" : "rgba(114, 128, 156, 0.7)",
-        }}
-      />
-    ))}
-  </div>
-);
-
-type VisaAccent = "gold" | "blue" | "rose";
-
-const visaAccentClasses: Record<VisaAccent, string> = {
-  gold: "border-[#e4dccb] bg-[#f5efe2] text-[#b38f52]",
-  blue: "border-[#d7dbea] bg-[#eef2f9] text-[#72809c]",
-  rose: "border-[#e8d3d3] bg-[#f7eaea] text-[#a86565]",
-};
-
-const VisaTile = ({
-  icon: Icon,
-  code,
-  title,
-  subtitle,
-  accent = "gold",
-  wide = false,
-  tone = "passport",
-  onClick,
-}: {
-  icon: typeof Camera;
-  code: string;
-  title: string;
-  subtitle: string;
-  accent?: VisaAccent;
-  wide?: boolean;
-  tone?: "passport" | "kraft";
-  onClick: () => void;
-}) => {
-  const kraft = tone === "kraft";
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`group relative overflow-hidden rounded-[14px] border border-dashed p-2.5 text-left shadow-[0_6px_16px_rgba(80,88,110,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#c9a86a] hover:shadow-[0_12px_24px_rgba(80,88,110,0.12)] ${
-        kraft
-          ? "border-[#b79c72]/45 bg-[#fbf3e4]/80"
-          : "border-[#d8c5a2]/80 bg-[#fffdf8]"
-      } ${wide ? "col-span-2 flex items-center gap-3" : ""}`}
-    >
-      <span
-        className={`absolute right-2 top-2 font-mono text-[5px] uppercase tracking-[0.12em] ${
-          kraft ? "text-[#8a6a44]" : "text-[#b9a27a]"
-        }`}
-      >
-        {code}
-      </span>
-      <span
-        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${visaAccentClasses[accent]}`}
-      >
-        <Icon className="h-4 w-4" />
-        <span className="absolute -inset-[3px] rounded-full border border-dashed border-current opacity-25" />
-      </span>
-      <span className={wide ? "min-w-0 flex-1" : ""}>
-        <span
-          className={`block text-xs font-semibold ${
-            kraft ? "text-[#4d3d2b]" : "text-[#43506a]"
-          } ${wide ? "" : "mt-1.5"}`}
-        >
-          {title}
-        </span>
-        <span
-          className={`mt-0.5 block font-serif text-[11px] italic leading-tight ${
-            kraft ? "text-[#7f6a52]" : "text-slate-500"
-          }`}
-        >
-          {subtitle}
-        </span>
-      </span>
-      {wide && (
-        <span className="rounded-full border border-[#c9a86a]/40 bg-[#f5efe2] px-2 py-1 font-mono text-[5.5px] uppercase tracking-[0.1em] text-[#a8895e]">
-          Jemputan
-        </span>
-      )}
-    </button>
-  );
-};
-
-const compressImage = async (input: Blob): Promise<Blob> => {
-  let source: ImageBitmap | HTMLImageElement;
-  let objectUrl = "";
-
-  try {
-    source = await createImageBitmap(input);
-  } catch {
-    objectUrl = URL.createObjectURL(input);
-    source = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error("Gambar tidak dapat dibaca."));
-      image.src = objectUrl;
-    });
-  }
-
-  try {
-    const sourceWidth = source instanceof HTMLImageElement ? source.naturalWidth : source.width;
-    const sourceHeight = source instanceof HTMLImageElement ? source.naturalHeight : source.height;
-    const maxDimension = 1600;
-    const ratio = Math.min(1, maxDimension / Math.max(sourceWidth, sourceHeight));
-    const width = Math.max(1, Math.round(sourceWidth * ratio));
-    const height = Math.max(1, Math.round(sourceHeight * ratio));
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Gambar tidak dapat diproses.");
-
-    context.drawImage(source, 0, 0, width, height);
-
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error("Gambar tidak dapat diproses."))),
-        "image/jpeg",
-        0.85,
-      );
-    });
-  } finally {
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    if (source instanceof ImageBitmap) source.close();
-  }
-};
-
-type UploadResult = { ok: boolean; status: number; body: string };
-
-const uploadPhoto = async (
-  formData: FormData,
-  onProgress: (percent: number) => void,
-): Promise<UploadResult> => {
-  if (!photoApiUrl) {
-    throw new Error("Photo API belum disambungkan.");
-  }
-
-  // Fail fast when the local API is not running instead of hanging at 0%.
-  const controller = new AbortController();
-  const healthTimer = window.setTimeout(() => controller.abort(), 5000);
-  try {
-    const response = await fetch(`${photoApiUrl}/api/photos?visitor_id=health`, {
-      signal: controller.signal,
-      cache: "no-store",
-    });
-    if (!response.ok) throw new Error(`Photo API returned ${response.status}`);
-  } catch {
-    throw new Error(
-      isLocalPhotoApi
-        ? `API foto local (${photoApiUrl}) tidak dapat dihubungi. Pastikan “npm run photos:dev” berjalan di terminal lain.`
-        : "API foto tidak dapat dihubungi. Sila cuba lagi.",
-    );
-  } finally {
-    window.clearTimeout(healthTimer);
-  }
-
-  return new Promise<UploadResult>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${photoApiUrl}/api/photos`);
-    xhr.timeout = 30000;
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) {
-        onProgress(Math.round((event.loaded / event.total) * 100));
-      }
-    };
-    xhr.onload = () => {
-      resolve({
-        ok: xhr.status >= 200 && xhr.status < 300,
-        status: xhr.status,
-        body: xhr.responseText,
-      });
-    };
-    xhr.onerror = () =>
-      reject(
-        new Error(
-          isLocalPhotoApi
-            ? `API foto local (${photoApiUrl}) tidak dapat dihubungi. Pastikan “npm run photos:dev” berjalan di terminal lain.`
-            : "Rangkaian bermasalah. Pastikan API foto sedang berjalan.",
-        ),
-      );
-    xhr.ontimeout = () =>
-      reject(
-        new Error(
-          isLocalPhotoApi
-            ? "Upload timeout. Pastikan “npm run photos:dev” berjalan dan cuba lagi."
-            : "Upload ambil masa terlalu lama. Sila cuba lagi.",
-        ),
-      );
-    xhr.send(formData);
-  });
-};
+import {
+  MAX_FILE_MB,
+  compressImage,
+  malaysiaDate,
+  photoApiUrl,
+  uploadPhoto,
+  type GuestPhoto,
+  type PendingPhoto,
+  type WishRow,
+} from "@/lib/photoUpload";
+import PhotoBarcode from "@/components/photos/PhotoBarcode";
+import PhotoLogEntry from "@/components/photos/PhotoLogEntry";
+import VisaTile, { type VisaAccent } from "@/components/photos/VisaTile";
+import WishPostcard from "@/components/photos/WishPostcard";
 
 const GuestPhotos = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -372,7 +117,7 @@ const GuestPhotos = () => {
     setGalleryError("");
 
     void fetch(
-      `${photoApiUrl}/api/photos?visitor_id=${encodeURIComponent(getVisitorId())}`,
+      `${photoApiUrl}/api/photos?visitor_id=${encodeURIComponent(getVisitorId())}&limit=300`,
       { cache: "no-store" },
     )
       .then(async (response) => {
@@ -436,7 +181,7 @@ const GuestPhotos = () => {
     () =>
       new Set(
         photos
-          .map((photo) => photo.guest_name)
+          .map((photo) => photo.guest_name?.trim().toLowerCase())
           .filter((value): value is string => Boolean(value)),
       ).size,
     [photos],
@@ -468,10 +213,24 @@ const GuestPhotos = () => {
     setWishSubmitting(true);
     setWishError("");
 
-    const { error } = await supabase.from("wishes").insert({
-      name: wishName.trim() || "Tetamu",
-      message: wishMessage.trim(),
+    const cleanName = wishName.trim() || "Tetamu";
+    const cleanMessage = wishMessage.trim();
+
+    let { error } = await supabase.from("wishes").insert({
+      name: cleanName,
+      message: cleanMessage,
+      source: "guestbook",
+      visitor_id: getVisitorId(),
     });
+
+    // Older databases may not have the `source`/`visitor_id` columns yet.
+    if (error && /source|visitor_id/i.test(error.message)) {
+      const retry = await supabase.from("wishes").insert({
+        name: cleanName,
+        message: cleanMessage,
+      });
+      error = retry.error;
+    }
 
     if (error) {
       console.error("Failed to save wish:", error.message);
@@ -698,6 +457,7 @@ const GuestPhotos = () => {
       formData.append("photo", uploadBlob, "guest-photo.jpg");
       formData.append("guest_name", name.trim() || "Tetamu");
       formData.append("message", message.trim());
+      formData.append("visitor_id", getVisitorId());
 
       const result = await uploadPhoto(formData, setUploadProgress);
       if (!result.ok) {
@@ -1010,58 +770,13 @@ const GuestPhotos = () => {
                       </p>
                       <div className="mt-2 grid grid-cols-2 gap-3">
                         {visiblePhotos.map((photo, index) => (
-                          <div
+                          <PhotoLogEntry
                             key={photo.id}
-                            className={`group relative rounded-[14px] border border-[#b79c72]/35 bg-[#fffdf8]/85 p-1.5 shadow-[0_10px_20px_rgba(80,60,35,0.08)] transition-transform duration-300 hover:-translate-y-0.5 hover:rotate-0 ${
-                              index % 2 === 0 ? "-rotate-[0.6deg]" : "rotate-[0.6deg]"
-                            }`}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => setActivePhoto(photo)}
-                              className="block w-full text-left"
-                            >
-                              <div className="relative overflow-hidden rounded-[9px] border border-[#b79c72]/25 bg-[#e8dcc7] p-1">
-                                <img
-                                  src={photoUrl(photo)}
-                                  alt={`Gambar daripada ${photo.guest_name || "tetamu"}`}
-                                  loading="lazy"
-                                  className="aspect-[4/5] w-full rounded-[6px] object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                                />
-                                <span className="absolute left-2 top-2 rounded-sm border border-[#b79c72]/40 bg-[#f7f0e2]/90 px-1.5 py-0.5 font-mono text-[5px] uppercase tracking-[0.12em] text-[#8a6a44]">
-                                  Entry {String(index + 1).padStart(2, "0")}
-                                </span>
-                              </div>
-                              <div className="flex items-end justify-between gap-2 px-1 pt-2">
-                                <div className="min-w-0">
-                                  <p className="truncate font-display text-sm text-[#4d3d2b]">
-                                    {photo.guest_name || "Tetamu"}
-                                  </p>
-                                  <p className="mt-0.5 font-mono text-[6px] uppercase tracking-[0.1em] text-[#a8895e]">
-                                    {timeAgo(photo.created_at)}
-                                  </p>
-                                </div>
-                                <span className="shrink-0 font-mono text-[5px] uppercase tracking-[0.08em] text-[#a8895e]">
-                                  24.12.26
-                                </span>
-                              </div>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => void toggleLike(photo.id)}
-                              aria-pressed={photo.liked}
-                              aria-label={`Like gambar ${photo.guest_name || "tetamu"}`}
-                              className={`absolute right-2 top-2 flex items-center gap-1 rounded-full border px-2 py-1 text-[9px] font-medium backdrop-blur-sm transition-colors ${
-                                photo.liked
-                                  ? "border-[#c98b8b]/60 bg-[#c98b8b]/85 text-white"
-                                  : "border-[#b79c72]/40 bg-[#f7f0e2]/90 text-[#8a6a44] hover:bg-[#fffdf8]"
-                              }`}
-                            >
-                              <Heart className={`h-3 w-3 ${photo.liked ? "fill-current" : ""}`} />
-                              {photo.likes}
-                            </button>
-                          </div>
+                            photo={photo}
+                            index={index}
+                            onOpen={setActivePhoto}
+                            onToggleLike={(id) => void toggleLike(id)}
+                          />
                         ))}
                       </div>
                     </>
@@ -1107,28 +822,7 @@ const GuestPhotos = () => {
                       </button>
                     </div>
                   ) : (
-                    wishes.map((wish) => (
-                      <article
-                        key={wish.id}
-                        className="rounded-[14px] border border-[#b79c72]/35 bg-[#fffdf8]/85 p-3 shadow-[0_8px_18px_rgba(80,60,35,0.06)]"
-                      >
-                        <div className="flex items-start justify-between gap-2 border-b border-dashed border-[#c9a86a]/30 pb-2">
-                          <p className="truncate font-display text-sm text-[#4d3d2b]">
-                            {wish.name || "Tetamu"}
-                          </p>
-                          <p className="shrink-0 font-mono text-[6px] uppercase tracking-[0.1em] text-[#a8895e]">
-                            {timeAgo(wish.created_at)}
-                          </p>
-                        </div>
-                        <p className="mt-2 whitespace-pre-wrap break-words font-serif text-[13px] italic leading-relaxed text-[#6d5a43]">
-                          “{wish.message}”
-                        </p>
-                        <div className="mt-2 flex justify-between border-t border-dashed border-[#c9a86a]/25 pt-1 font-mono text-[5px] uppercase tracking-[0.1em] text-[#a8895e]">
-                          <span>Postcard</span>
-                          <span>AA241226</span>
-                        </div>
-                      </article>
-                    ))
+                    wishes.map((wish) => <WishPostcard key={wish.id} wish={wish} />)
                   )}
                 </div>
               )}
@@ -1230,6 +924,7 @@ const GuestPhotos = () => {
                   <input
                     value={wishName}
                     onChange={(event) => setWishName(event.target.value)}
+                    maxLength={120}
                     placeholder="Contoh: Pakcik Din & Keluarga"
                     className="w-full rounded-xl border-0 bg-white px-4 py-3 text-sm outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-[#72809c]"
                   />
@@ -1592,6 +1287,7 @@ const GuestPhotos = () => {
                   <input
                     value={name}
                     onChange={(event) => setName(event.target.value)}
+                    maxLength={120}
                     placeholder="Contoh: Pakcik Din & Keluarga"
                     className="w-full rounded-xl border-0 bg-white px-4 py-3 text-sm outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-[#72809c]"
                   />
