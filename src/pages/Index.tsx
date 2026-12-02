@@ -92,12 +92,15 @@ type CheckInRecord = {
   at: string;
 };
 
+const isUuid = (value: string) =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+
 const readStoredCheckIn = (): CheckInRecord | null => {
   try {
     const raw = window.localStorage.getItem(checkInStorageKey);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<CheckInRecord>;
-    if (!parsed?.name || !parsed.id) return null;
+    if (!parsed?.name || !parsed.id || !isUuid(parsed.id)) return null;
     return {
       id: parsed.id,
       name: parsed.name,
@@ -114,6 +117,21 @@ const readStoredCheckIn = (): CheckInRecord | null => {
 const attendanceLabelFor = (value: string) =>
   value === "Attending" ? "Hadir" : value === "Maybe" ? "Mungkin" : "Tidak hadir";
 
+const friendlyRsvpError = (error: unknown) => {
+  const message = error instanceof Error ? error.message : "";
+
+  if (
+    !message ||
+    /row-level security|duplicate key|permission denied|invalid input syntax|schema cache|failed to fetch|could not find the function|does not exist|invalid api key|jwt/i.test(
+      message,
+    )
+  ) {
+    return "Sambungan bermasalah. Sila cuba lagi.";
+  }
+
+  return message;
+};
+
 const barcodeBars = Array.from({ length: 38 }, (_, index) => ({
   width: index % 4 === 0 || index % 9 === 0 ? 2 : 1,
   height: 18 + ((index * 5) % 18),
@@ -124,6 +142,7 @@ const Index = () => {
   const [guestName, setGuestName] = useState("Dear Guest");
   const [isOpen, setIsOpen] = useState(false);
   const [activeInfo, setActiveInfo] = useState<InfoKey | null>(null);
+  const [pendingOpenInfo, setPendingOpenInfo] = useState<InfoKey | null>(null);
   const [showGuideTour, setShowGuideTour] = useState(false);
   const [shouldShowGuideAfterOpen, setShouldShowGuideAfterOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -159,7 +178,18 @@ const Index = () => {
     const params = new URLSearchParams(window.location.search);
     const name = params.get("to") || params.get("guest");
     if (name) setGuestName(decodeURIComponent(name));
+
+    const open = params.get("open");
+    if (open && quickCards.some((card) => card.id === open)) {
+      setPendingOpenInfo(open as InfoKey);
+    }
   }, []);
+
+  useEffect(() => {
+    if (!pendingOpenInfo || !isOpen || showCheckIn) return;
+    setActiveInfo(pendingOpenInfo);
+    setPendingOpenInfo(null);
+  }, [pendingOpenInfo, isOpen, showCheckIn]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -257,7 +287,7 @@ const Index = () => {
     }
 
     if (!checkIn?.id) {
-      throw new Error("No RSVP record on this device");
+      throw new Error("Tiada rekod RSVP pada peranti ini.");
     }
 
     const { data, error } = await supabase.rpc("update_rsvp_entry", {
@@ -273,7 +303,20 @@ const Index = () => {
     }
 
     if (data === false) {
-      throw new Error("RSVP record not found");
+      // The device still keeps this check-in, but the row is gone (for example
+      // it was deleted from the dashboard). Save it again with the same id so
+      // the guest's edit is not lost.
+      const { error: insertError } = await supabase.from("rsvp_entries").insert({
+        id: checkIn.id,
+        name: entry.name,
+        attendance: entry.attendance,
+        pax: entry.pax,
+        wishes: entry.wishes || null,
+      });
+
+      if (insertError) {
+        throw new Error(insertError.message);
+      }
     }
 
     persistCheckIn({
@@ -1396,7 +1439,7 @@ const GuestWishes = ({
                   <p className="mt-1 pr-16 font-display text-[17px] leading-tight text-slate-700">
                     {wish.name || "Tetamu"}
                   </p>
-                  <p className="mt-1.5 font-serif text-[14.5px] italic leading-relaxed text-slate-600">
+                  <p className="mt-1.5 whitespace-pre-wrap break-words font-serif text-[14.5px] italic leading-relaxed text-slate-600">
                     “{wish.message}”
                   </p>
 
@@ -1559,7 +1602,7 @@ const GuestWishes = ({
                     <p className="mt-1 font-display text-[16px] leading-tight text-slate-700">
                       {wish.name || "Tetamu"}
                     </p>
-                    <p className="mt-1.5 font-serif text-[14px] italic leading-relaxed text-slate-600">
+                    <p className="mt-1.5 whitespace-pre-wrap break-words font-serif text-[14px] italic leading-relaxed text-slate-600">
                       “{wish.message}”
                     </p>
                     <p className="mt-2.5 border-t border-dashed border-[#e4dccb] pt-2 font-mono text-[6px] uppercase tracking-[0.12em] text-slate-400">
@@ -1980,7 +2023,7 @@ const CheckInGate = ({
       setStatus("success");
     } catch (saveError) {
       console.error("Check-in failed:", saveError);
-      setError("Sambungan bermasalah. Sila cuba lagi.");
+      setError(friendlyRsvpError(saveError));
       setStatus("form");
     }
   };
@@ -2065,7 +2108,7 @@ const CheckInGate = ({
       <div className="w-full max-w-[390px] rounded-[26px] border border-white/80 bg-[#f9f7f1] p-4 shadow-[0_24px_80px_rgba(20,28,40,0.45)]">
         <CheckInTicket
           name={savedEntry?.name ?? name}
-          checkedIn={checkedIn}
+          checkedIn={checkedIn || editing}
         />
 
         {checkedIn && savedEntry ? (
@@ -2272,11 +2315,11 @@ const CheckInGate = ({
                   <textarea
                     value={wishes}
                     onChange={(event) => setWishes(event.target.value)}
-                    rows={2}
+                    rows={5}
                     required
                     minLength={3}
-                    maxLength={300}
-                    className="w-full resize-none rounded-[10px] border border-[#e4dccb] bg-white px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-[#b0a792] focus:border-[#72809c]"
+                    maxLength={500}
+                    className="min-h-[120px] w-full resize-y rounded-[10px] border border-[#e4dccb] bg-white px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-[#b0a792] focus:border-[#72809c]"
                     placeholder="Tinggalkan ucapan untuk pengantin..."
                   />
                   <p className="mt-1 text-[9px] leading-relaxed text-slate-400">
@@ -2668,11 +2711,11 @@ const RsvpForm = ({
           <textarea
             value={wishes}
             onChange={(event) => setWishes(event.target.value)}
-            rows={3}
+            rows={5}
             required
             minLength={3}
-            maxLength={300}
-            className="w-full resize-none rounded-[10px] border border-[#e4dccb] bg-white px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-[#b0a792] focus:border-[#72809c]"
+            maxLength={500}
+            className="min-h-[120px] w-full resize-y rounded-[10px] border border-[#e4dccb] bg-white px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-[#b0a792] focus:border-[#72809c]"
             placeholder="Tinggalkan ucapan untuk pengantin..."
           />
           <p className="mt-1 text-[9px] leading-relaxed text-slate-400">

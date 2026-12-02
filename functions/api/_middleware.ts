@@ -10,6 +10,12 @@ const isAllowedOrigin = (origin: string) => {
   if (allowedOrigins.has(origin)) return true;
   try {
     const { protocol, hostname } = new URL(origin);
+
+    // Vite may fall back to another port (5173, 8081, etc.) when 8080 is busy.
+    if (protocol === "http:" && (hostname === "localhost" || hostname === "127.0.0.1")) {
+      return true;
+    }
+
     return (
       protocol === "https:" &&
       (hostname.endsWith(".vercel.app") || hostname.endsWith(".pages.dev"))

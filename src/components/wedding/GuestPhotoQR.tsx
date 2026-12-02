@@ -69,7 +69,7 @@ const GuestPhotoQR = () => {
           className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white/75 px-3 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-white"
         >
           <ExternalLink className="h-3.5 w-3.5" />
-          Buka halaman
+          Buka kamera tetamu
         </a>
       </div>
 
