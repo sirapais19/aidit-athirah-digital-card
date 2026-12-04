@@ -22,7 +22,6 @@ import {
   X,
 } from "lucide-react";
 import GuestPhotoCamera, { type PhotoFilterId } from "@/components/wedding/GuestPhotoCamera";
-import WeddingLogo from "@/components/wedding/WeddingLogo";
 import PhotoBoothSetup, { type PhotoBoothMode } from "@/components/wedding/PhotoBoothSetup";
 import PhotoBoothCamera from "@/components/wedding/PhotoBoothCamera";
 import PhotoStripBuilder from "@/components/wedding/PhotoStripBuilder";
@@ -32,6 +31,7 @@ import { getVisitorId } from "@/lib/tracking";
 import { supabase } from "@/lib/supabase";
 import { ALL_PHOTO_TEMPLATES, getPhotoTemplateById } from "@/data/photoTemplates";
 import { composePhotoWithTemplate, getTemplateThumbnailUrl } from "@/lib/photoTemplateRenderer";
+import littleVips from "@/assets/little-vips.webp";
 
 import {
   MAX_FILE_MB,
@@ -520,21 +520,30 @@ const GuestPhotos = () => {
           <div className="relative overflow-hidden rounded-[20px] bg-[#d9c7a8] px-4 pb-3 pt-6 shadow-[0_16px_30px_rgba(30,20,10,0.25)]">
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(90,70,45,0.6)_1px,transparent_1px)] [background-size:16px_16px] opacity-[0.08]" />
             <div className="relative">
-              <div className="flex items-start justify-between gap-3">
-                <div>
+              <div className="relative -mx-4 -mt-6 flex items-start gap-2 px-3 pt-3">
+                <div className="w-[52%] shrink-0">
+                  <img
+                    src={littleVips}
+                    alt="Anak-anak Aidit & Athirah"
+                    className="block h-auto w-full object-contain drop-shadow-[0_8px_12px_rgba(61,47,34,0.18)]"
+                  />
+                </div>
+                <div className="min-w-0 flex-1 pt-1 text-right">
                   <p className="font-mono text-[7px] uppercase tracking-[0.22em] text-[#8a6a44]">
                     Aidit &amp; Athirah
                   </p>
-                  <h1 className="mt-1 font-display text-[1.9rem] leading-none text-[#4d3d2b]">
+                  <h1 className="mt-1 whitespace-nowrap font-display text-[clamp(1.35rem,6.2vw,1.7rem)] leading-[0.95] text-[#4d3d2b]">
                     Wedding Tag
                   </h1>
-                  <p className="mt-1.5 font-mono text-[7px] uppercase tracking-[0.16em] text-[#7f6a52]">
+                  <p className="mt-1.5 font-mono text-[7px] uppercase tracking-[0.14em] text-[#7f6a52]">
                     {name.trim() || "Tetamu"} · 24 Dis 2026
                   </p>
+                  <span className="mt-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#b79c72]/60 bg-[#e8d8bd]/60 px-2.5 py-1 font-mono text-[7px] uppercase tracking-[0.12em] text-[#8a7559]">
+                    <span className="text-[#c9a86a]">✦</span>
+                    Our little VIPs
+                    <span className="text-[#c9a86a]">✦</span>
+                  </span>
                 </div>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#b79c72]/60 bg-[#e8d8bd]/70 text-[#6d563c]">
-                  <WeddingLogo className="h-7 w-9" />
-                </span>
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-2 text-left">

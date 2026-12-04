@@ -3,7 +3,8 @@ export type WeddingContact = {
     | "Pengantin Perempuan"
     | "Pengantin Lelaki"
     | "Mak Pengantin Perempuan"
-    | "Abang Pengantin Perempuan";
+    | "Abang Pengantin Perempuan"
+    | "Kakak Pengantin Perempuan";
   name: string;
   phone: string;
   displayPhone: string;
@@ -33,5 +34,11 @@ export const weddingContacts: WeddingContact[] = [
     name: "Fathi",
     phone: "+60189006200",
     displayPhone: "018-900 6200",
+  },
+  {
+    side: "Kakak Pengantin Perempuan",
+    name: "Syahirah",
+    phone: "+60162131150",
+    displayPhone: "016-213 1150",
   },
 ];

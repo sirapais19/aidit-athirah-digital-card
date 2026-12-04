@@ -45,6 +45,7 @@ import { timelineFlightCode, weddingTimelineEvents } from "@/data/weddingTimelin
 import { weddingContacts as contacts } from "@/data/weddingContacts";
 import moment13 from "@/assets/moment-13.jpeg";
 import venueImg from "@/assets/venue-gazebo.jpg";
+import calendarDecember from "@/assets/calendar-december.webp";
 import dressCodeCover from "@/assets/dress-code-cover-trim.png";
 import weddingSong from "@/assets/river-flows-in-you.mp3";
 
@@ -2938,6 +2939,13 @@ function renderPopup(
     case "calendar":
       return (
         <div className="space-y-4 text-center">
+          <div className="flex justify-center py-1">
+            <img
+              src={calendarDecember}
+              alt="Kalendar Disember 2026, 24 Disember ditanda"
+              className="w-[88%] max-w-[310px] drop-shadow-[0_14px_22px_rgba(67,80,106,0.18)]"
+            />
+          </div>
           <p className="font-mono text-xs uppercase tracking-[0.18em]">Khamis, 24 Disember 2026</p>
           <p className="text-sm text-slate-600">12:30 tengah hari – 4:00 petang</p>
           <div className="grid grid-cols-2 gap-3">
