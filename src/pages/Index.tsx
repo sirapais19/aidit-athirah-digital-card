@@ -41,7 +41,12 @@ import GiftRegistry from "@/components/wedding/GiftRegistry";
 import DressCodePanel from "@/components/wedding/DressCode";
 import WeddingLogo from "@/components/wedding/WeddingLogo";
 import ThankYouPopup from "@/components/wedding/ThankYouPopup";
-import { timelineFlightCode, weddingTimelineEvents } from "@/data/weddingTimeline";
+import {
+  timelineFlightCode,
+  weddingSessions,
+  weddingTimelineEvents,
+  type TimelineSessionId,
+} from "@/data/weddingTimeline";
 import { weddingContacts as contacts } from "@/data/weddingContacts";
 import moment13 from "@/assets/moment-13.jpeg";
 import venueImg from "@/assets/venue-gazebo.jpg";
@@ -70,13 +75,13 @@ const quickCards: Array<{
 
 const paymentUrl = "https://payment.tngdigital.com.my/sc/bDLob4bj0L";
 
-const calendarDetails = "20261224T043000Z/20261224T080000Z";
+const calendarDetails = "20261224T040000Z/20261224T080000Z";
 const calendarText = encodeURIComponent("Aidit & Athirah Wedding Reception");
 const calendarLocation = encodeURIComponent("Moara Hall, Kota Bharu, Kelantan");
 const calendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${calendarText}&dates=${calendarDetails}&location=${calendarLocation}`;
 const mapUrl = "https://maps.app.goo.gl/pxRuAqg48ZSom6Cr9";
 const wazeUrl = "https://ul.waze.com/ul?place=ChIJS5t3JtmxtjERS174U4EmYdE&ll=6.13278620%2C102.31163470&navigate=yes&utm_campaign=live_map&utm_source=waze_website&utm_medium=lm_share_location";
-const weddingDateMs = new Date("2026-12-24T12:30:00+08:00").getTime();
+const weddingDateMs = new Date("2026-12-24T12:00:00+08:00").getTime();
 const salamKautStorageKey = "forever-pass-salamkaut-v1";
 const invitationGuideStorageKey = "forever-pass-guide-shown-v1";
 const checkInStorageKey = "forever-pass-checkin-v1";
@@ -648,7 +653,7 @@ const Index = () => {
                 >
                   <p className="font-display text-xl text-slate-700">Kalendar</p>
                   <p className="mx-auto mt-1 max-w-[280px] font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500 sm:text-[10px] sm:tracking-[0.2em]">
-                    {"Khamis, 24 Disember 2026 / 12:30 tengah\u00A0hari – 4:00 petang"}
+                    {"Khamis, 24 Disember 2026 / 12:00 tengah\u00A0hari – 4:00 petang"}
                   </p>
                 </button>
 
@@ -1126,7 +1131,7 @@ const MalayInvitationCard = () => (
         </div>
         <div className="flex items-start justify-between gap-3">
           <span className="font-mono text-[6.5px] uppercase tracking-[0.14em] text-[#a29a8a]">Masa</span>
-          <span className="text-right font-serif text-[13px] leading-snug text-slate-600">12.30 tengah hari</span>
+          <span className="text-right font-serif text-[13px] leading-snug text-slate-600">12.00 tengah hari</span>
         </div>
         <div className="flex items-start justify-between gap-3">
           <span className="font-mono text-[6.5px] uppercase tracking-[0.14em] text-[#a29a8a]">Tempat</span>
@@ -1324,98 +1329,194 @@ const CountdownStrip = () => {
   );
 };
 
-const Timeline = () => (
-  <div className="mt-6">
-    <div className="text-center">
-      <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-slate-400">
-        Urutan · Hari Majlis
-      </p>
-      <h2 className="mt-1 font-display text-2xl tracking-wide text-slate-700">
-        Jadual Majlis
-      </h2>
-      <p className="mt-1 font-serif text-sm italic text-slate-500">
-        Aidit &amp; Athirah · menuju selamanya
-      </p>
-      <div className="mx-auto mt-4 h-px w-12 bg-gradient-to-r from-transparent via-[#c9a86a]/70 to-transparent" />
-    </div>
-
-    <div className="mt-5 space-y-4">
-      {weddingTimelineEvents.map((event, index) => (
-        <motion.article
-          key={`${event.time}-${event.title}`}
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.45, delay: index * 0.05 }}
-          className={`relative grid grid-cols-[64px_1fr_46px] overflow-hidden rounded-[15px] border border-[#e4dccb] bg-[#fffdf8] shadow-[0_12px_28px_rgba(90,95,110,0.08)] ${
-            index % 2 === 0 ? "-rotate-[0.35deg]" : "rotate-[0.45deg]"
-          }`}
-        >
-          <div className="border-r border-dashed border-[#d8d0be] bg-[#f3eee3]/60 px-1 py-4 text-center">
-            <p
-              className={`font-mono font-semibold leading-none text-[#72809c] ${
-                event.timeEnd ? "text-[12px]" : "text-[13px]"
-              }`}
-            >
-              {event.time}
-            </p>
-            {event.timeEnd && (
-              <>
-                <span
-                  className="mx-auto my-1 block h-px w-4 bg-[#c9cfdb]"
-                  aria-hidden="true"
-                />
-                <p className="font-mono text-[11px] font-medium leading-none text-[#8a94a8]">
-                  {event.timeEnd}
-                </p>
-              </>
-            )}
-            <p className="mt-1.5 font-mono text-[7px] uppercase tracking-[0.16em] text-[#a29a8a]">
-              {event.period}
-            </p>
-          </div>
-
-          <div className="px-3 py-3.5">
-            <p className="font-mono text-[7px] uppercase tracking-[0.18em] text-[#b0a792]">
-              Urutan · {String(index + 1).padStart(2, "0")}
-            </p>
-            <h3 className="mt-0.5 font-display text-[17px] leading-tight text-slate-700">
-              {event.title}
-            </h3>
-            <p className="mt-1 font-serif text-[13.5px] italic leading-snug text-slate-500">
-              {event.detail}
-            </p>
-            <div className="mt-2 flex gap-3 border-t border-dashed border-[#e4dccb] pt-2">
-              <div>
-                <p className="font-mono text-[6.5px] uppercase tracking-[0.12em] text-[#b0a792]">
-                  Pintu
-                </p>
-                <p className="mt-0.5 font-mono text-[8px] text-[#5c6982]">{event.gate}</p>
-              </div>
-              <div>
-                <p className="font-mono text-[6.5px] uppercase tracking-[0.12em] text-[#b0a792]">
-                  Tempat
-                </p>
-                <p className="mt-0.5 font-mono text-[8px] text-[#5c6982]">{event.seat}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-center justify-center gap-1.5 border-l border-dashed border-[#d8d0be] bg-[#f3eee3]/55 px-1 py-2">
-            <Plane className="h-3.5 w-3.5 rotate-45 text-[#72809c]" />
-            <div className="h-6 w-[18px] bg-[repeating-linear-gradient(90deg,#6c788d_0_1px,transparent_1px_3px)] opacity-90" />
-            <p className="font-mono text-[6px] tracking-[0.04em] text-[#a29a8a]">
-              {timelineFlightCode}
-            </p>
-          </div>
-
-          <span className="pointer-events-none absolute -top-1.5 left-[63px] h-3 w-3 rounded-full border border-[#e4dccb] bg-[#f9f7f1]" />
-          <span className="pointer-events-none absolute -bottom-1.5 left-[63px] h-3 w-3 rounded-full border border-[#e4dccb] bg-[#f9f7f1]" />
-        </motion.article>
-      ))}
-    </div>
-  </div>
+const TimelineBulletList = ({
+  items,
+  className = "mt-1.5",
+}: {
+  items: string[];
+  className?: string;
+}) => (
+  <ul className={`space-y-0.5 ${className}`}>
+    {items.map((item) => (
+      <li
+        key={item}
+        className="relative pl-3 font-serif text-[12.5px] italic leading-snug text-[#6f7889]"
+      >
+        <span
+          className="absolute left-[2px] top-[7px] h-[3px] w-[3px] rounded-full bg-[#b6ac97]"
+          aria-hidden="true"
+        />
+        {item}
+      </li>
+    ))}
+  </ul>
 );
+
+const Timeline = () => {
+  const [activeSession, setActiveSession] = useState<TimelineSessionId>("resepsi");
+  const session =
+    weddingSessions.find((item) => item.id === activeSession) ?? weddingSessions[0];
+  const events = weddingTimelineEvents.filter(
+    (event) => event.session === activeSession,
+  );
+
+  return (
+    <div className="mt-6">
+      <div className="text-center">
+        <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-slate-400">
+          Urutan · Hari Majlis
+        </p>
+        <h2 className="mt-1 font-display text-2xl tracking-wide text-slate-700">
+          Jadual Majlis
+        </h2>
+        <p className="mt-1 font-serif text-sm italic text-slate-500">
+          Aidit &amp; Athirah · menuju selamanya
+        </p>
+        <div className="mx-auto mt-4 h-px w-12 bg-gradient-to-r from-transparent via-[#c9a86a]/70 to-transparent" />
+      </div>
+
+      <div className="mt-4 flex justify-center">
+        <div
+          role="tablist"
+          aria-label="Pilih sesi tentatif majlis"
+          className="flex gap-1 rounded-full border border-[#e4dccb] bg-white/70 p-1 shadow-sm"
+        >
+          {weddingSessions.map((item, index) => {
+            const active = item.id === activeSession;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveSession(item.id)}
+                className={`rounded-full px-3.5 py-2 font-mono text-[9px] uppercase tracking-[0.14em] transition-colors ${
+                  active
+                    ? "bg-[#2f3745] text-[#fffdf8] shadow-sm"
+                    : "text-[#8a93a3] hover:text-[#5c6982]"
+                }`}
+              >
+                <span className={`mr-1.5 ${active ? "text-[#e8cd98]" : "text-[#a8895e]"}`}>
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                {item.tabLabel}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={activeSession}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.25 }}
+        >
+          <div className="mt-4 flex items-center justify-between px-1">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[7px] uppercase tracking-[0.18em] text-[#9a9182]">
+              <Plane className="h-3 w-3 rotate-45" aria-hidden="true" />
+              Boardingpass
+            </span>
+            <span className="font-mono text-[7px] uppercase tracking-[0.18em] text-[#9a9182]">
+              {session.tag}
+            </span>
+          </div>
+
+          {session.note && (
+            <p className="mt-2 text-center font-serif text-[13px] italic text-[#8a93a3]">
+              {session.note}
+            </p>
+          )}
+
+          <div className="mt-4 space-y-4">
+            {events.map((event, index) => (
+              <motion.article
+                key={`${event.session}-${event.time}-${event.title}`}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: Math.min(index * 0.04, 0.3) }}
+                className={`relative grid grid-cols-[64px_1fr_46px] overflow-hidden rounded-[15px] border border-[#e4dccb] bg-[#fffdf8] shadow-[0_12px_28px_rgba(90,95,110,0.08)] ${
+                  index % 2 === 0 ? "-rotate-[0.35deg]" : "rotate-[0.45deg]"
+                }`}
+              >
+                <div className="border-r border-dashed border-[#d8d0be] bg-[#f3eee3]/60 px-1 py-4 text-center">
+                  <p
+                    className={`font-mono font-semibold leading-none text-[#72809c] ${
+                      event.timeEnd ? "text-[12px]" : "text-[13px]"
+                    }`}
+                  >
+                    {event.time}
+                  </p>
+                  {event.timeEnd && (
+                    <>
+                      <span
+                        className="mx-auto my-1 block h-px w-4 bg-[#c9cfdb]"
+                        aria-hidden="true"
+                      />
+                      <p className="font-mono text-[11px] font-medium leading-none text-[#8a94a8]">
+                        {event.timeEnd}
+                      </p>
+                    </>
+                  )}
+                  <p className="mt-1.5 font-mono text-[6px] uppercase tracking-[0.12em] text-[#a29a8a]">
+                    {event.period}
+                  </p>
+                </div>
+
+                <div className="px-3 py-3.5">
+                  <p className="font-mono text-[7px] uppercase tracking-[0.18em] text-[#b0a792]">
+                    Urutan · {String(index + 1).padStart(2, "0")}
+                  </p>
+                  <h3 className="mt-0.5 font-display text-[17px] leading-tight text-slate-700">
+                    {event.title}
+                  </h3>
+
+                  {event.detail && (
+                    <p className="mt-1 font-serif text-[13.5px] italic leading-snug text-slate-500">
+                      {event.detail}
+                    </p>
+                  )}
+
+                  {event.bullets && <TimelineBulletList items={event.bullets} />}
+
+                  {event.groups?.map((group) => (
+                    <div key={group.label ?? group.items[0]}>
+                      {group.label && (
+                        <p className="mt-1.5 font-mono text-[6.5px] uppercase tracking-[0.16em] text-[#a8895e]">
+                          {group.label}
+                        </p>
+                      )}
+                      <TimelineBulletList
+                        items={group.items}
+                        className={group.label ? "mt-0.5" : "mt-1.5"}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-col items-center justify-center gap-1.5 border-l border-dashed border-[#d8d0be] bg-[#f3eee3]/55 px-1 py-2">
+                  <Plane className="h-3.5 w-3.5 rotate-45 text-[#72809c]" aria-hidden="true" />
+                  <div
+                    className="h-6 w-[18px] bg-[repeating-linear-gradient(90deg,#6c788d_0_1px,transparent_1px_3px)] opacity-90"
+                    aria-hidden="true"
+                  />
+                  <p className="font-mono text-[6px] tracking-[0.04em] text-[#a29a8a]">
+                    {timelineFlightCode}
+                  </p>
+                </div>
+
+                <span className="pointer-events-none absolute -top-1.5 left-[63px] h-3 w-3 rounded-full border border-[#e4dccb] bg-[#f9f7f1]" />
+                <span className="pointer-events-none absolute -bottom-1.5 left-[63px] h-3 w-3 rounded-full border border-[#e4dccb] bg-[#f9f7f1]" />
+              </motion.article>
+            ))}
+          </div>
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+};
 
 type WishRow = {
   id: string;
@@ -2371,7 +2472,7 @@ const CheckInGate = ({
                   Masa
                 </span>
                 <span className="text-right text-[11px] font-medium text-slate-600">
-                  12.30 tengah hari
+                  12.00 tengah hari
                 </span>
               </div>
               <div className="flex items-start justify-between gap-3 py-1">
@@ -2947,7 +3048,7 @@ function renderPopup(
             />
           </div>
           <p className="font-mono text-xs uppercase tracking-[0.18em]">Khamis, 24 Disember 2026</p>
-          <p className="text-sm text-slate-600">12:30 tengah hari – 4:00 petang</p>
+          <p className="text-sm text-slate-600">12:00 tengah hari – 4:00 petang</p>
           <div className="grid grid-cols-2 gap-3">
             <a
               href={calendarUrl}

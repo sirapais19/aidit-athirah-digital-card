@@ -188,7 +188,7 @@ const GuestPhotos = () => {
   );
 
   const isLive = useMemo(() => {
-    const wedding = new Date("2026-12-24T12:30:00+08:00");
+    const wedding = new Date("2026-12-24T12:00:00+08:00");
     return malaysiaDate(new Date()) === malaysiaDate(wedding);
   }, []);
 
