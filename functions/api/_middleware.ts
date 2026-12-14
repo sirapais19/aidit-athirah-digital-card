@@ -1,4 +1,5 @@
 const allowedOrigins = new Set([
+  "https://www.aiditathirahstory.my",
   "https://invitationcard-tau.vercel.app",
   "https://aidit-athirah-digital-card.pages.dev",
   "http://localhost:8080",
