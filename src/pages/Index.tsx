@@ -452,6 +452,29 @@ const Index = () => {
     setSubmitted(false);
   };
 
+  const lookupRsvpForRestore = async (name: string): Promise<RsvpLookupResult[]> => {
+    const { data, error } = await supabase.rpc("lookup_rsvp_by_name", {
+      p_name: name,
+    });
+
+    if (error) {
+      throw new Error("Carian RSVP tidak tersedia buat masa ini. Sila cuba sebentar lagi.");
+    }
+
+    return Array.isArray(data) ? (data as RsvpLookupResult[]) : [];
+  };
+
+  const restoreCheckInFromLookup = (match: RsvpLookupResult) => {
+    persistCheckIn({
+      id: match.id,
+      name: match.name,
+      attendance: match.attendance,
+      pax: Number(match.pax) || 0,
+      wishes: match.wishes ?? "",
+      at: new Date().toISOString(),
+    });
+  };
+
   const playWeddingSong = () => {
     if (isMuted) return;
     const audio = audioRef.current;
@@ -831,6 +854,15 @@ const Index = () => {
                 onCreate={completeCheckIn}
                 onUpdate={updateCheckIn}
                 onSwitchGuest={clearCheckInForAnotherGuest}
+                onLookupRsvp={lookupRsvpForRestore}
+                onRestore={(match) => {
+                  restoreCheckInFromLookup(match);
+                  setShowCheckIn(false);
+                  if (window.localStorage.getItem(invitationGuideStorageKey) !== "shown") {
+                    setGuideStartAt(1);
+                    setShouldShowGuideAfterOpen(true);
+                  }
+                }}
                 onEnter={() => {
                   if (rsvpClosed) {
                     setRsvpClosedAcknowledged(true);
@@ -2209,6 +2241,107 @@ const CheckInTicket = ({ name, checkedIn }: { name: string; checkedIn: boolean }
   </div>
 );
 
+const RestoreRsvpPanel = ({
+  onLookup,
+  onRestore,
+}: {
+  onLookup: (name: string) => Promise<RsvpLookupResult[]>;
+  onRestore: (match: RsvpLookupResult) => void;
+}) => {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [matches, setMatches] = useState<RsvpLookupResult[] | null>(null);
+  const [message, setMessage] = useState("");
+
+  const search = async () => {
+    const trimmed = query.trim();
+    if (trimmed.length < 3) {
+      setMessage("Masukkan nama penuh (sekurang-kurangnya 3 aksara).");
+      return;
+    }
+
+    setBusy(true);
+    setMessage("");
+    try {
+      const found = await onLookup(trimmed);
+      setMatches(found);
+      if (found.length === 0) {
+        setMessage("Tiada RSVP dijumpai atas nama ini. Sila isi borang di bawah.");
+      }
+    } catch (lookupError) {
+      setMatches(null);
+      setMessage(lookupError instanceof Error ? lookupError.message : "Carian gagal.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-3 w-full text-center font-mono text-[8px] uppercase tracking-[0.14em] text-[#72809c] underline underline-offset-4"
+      >
+        Sudah RSVP sebelum ini? Cari rekod saya
+      </button>
+    );
+  }
+
+  return (
+    <div className="mt-3 rounded-[14px] border border-[#d7dbea] bg-white/70 p-3">
+      <p className="font-mono text-[7px] uppercase tracking-[0.14em] text-slate-400">
+        Cari RSVP sedia ada
+      </p>
+      <form
+        className="mt-2 flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void search();
+        }}
+      >
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Nama seperti semasa RSVP"
+          aria-label="Nama seperti semasa RSVP"
+          className="min-w-0 flex-1 rounded-full border border-[#e4dccb] bg-white px-3 py-2 text-sm text-slate-700"
+        />
+        <button
+          type="submit"
+          disabled={busy}
+          className="rounded-full bg-[#72809c] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#64728e] disabled:opacity-60"
+        >
+          {busy ? "..." : "Cari"}
+        </button>
+      </form>
+
+      {message && <p className="mt-2 text-xs text-slate-500">{message}</p>}
+
+      {matches && matches.length > 0 && (
+        <ul className="mt-2 space-y-2">
+          {matches.map((match) => (
+            <li key={match.id}>
+              <button
+                type="button"
+                onClick={() => onRestore(match)}
+                className="flex w-full items-center justify-between gap-3 rounded-[12px] border border-[#e4dccb] bg-white px-3 py-2 text-left text-xs text-slate-600 transition-colors hover:bg-[#f9f7f1]"
+              >
+                <span>
+                  {match.name} · {attendanceLabelFor(match.attendance)}
+                  {match.attendance === "Unable to attend" ? "" : ` · ${match.pax} tetamu`}
+                </span>
+                <span className="shrink-0 font-medium text-[#72809c]">Guna ini</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
 const CheckInGate = ({
   guestName,
   initialEntry,
@@ -2219,6 +2352,8 @@ const CheckInGate = ({
   onUpdate,
   onEnter,
   onSwitchGuest,
+  onLookupRsvp,
+  onRestore,
 }: {
   guestName: string;
   initialEntry?: CheckInRecord | null;
@@ -2229,6 +2364,8 @@ const CheckInGate = ({
   onUpdate: (entry: RsvpEntry) => Promise<void>;
   onEnter: () => void;
   onSwitchGuest: () => void;
+  onLookupRsvp: (name: string) => Promise<RsvpLookupResult[]>;
+  onRestore: (match: RsvpLookupResult) => void;
 }) => {
   const defaultName = initialEntry?.name ?? (guestName === "Dear Guest" ? "" : guestName);
   const [name, setName] = useState(defaultName);
@@ -2457,6 +2594,10 @@ const CheckInGate = ({
                 ? "Ubah kehadiran atau bilangan tetamu anda."
                 : "Kami dah sediakan tempat untuk anda."}
             </p>
+
+            {!initialEntry && !editing && (
+              <RestoreRsvpPanel onLookup={onLookupRsvp} onRestore={onRestore} />
+            )}
 
             <div className="mt-3 rounded-[14px] border border-[#e4dccb] bg-white/70 px-3 py-2">
               <div className="flex items-start justify-between gap-3 py-1">
