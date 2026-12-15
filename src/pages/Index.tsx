@@ -453,9 +453,19 @@ const Index = () => {
   };
 
   const lookupRsvpForRestore = async (name: string): Promise<RsvpLookupResult[]> => {
-    const { data, error } = await supabase.rpc("lookup_rsvp_by_name", {
-      p_name: name,
+    // Partial search (for example "Aidit" finds "Aiditttttt"). Falls back to the
+    // exact-name lookup until supabase/rsvp_search.sql has been run.
+    const { data, error } = await supabase.rpc("search_rsvp_by_name", {
+      p_query: name,
     });
+
+    if (error && isMissingRpc(error.message)) {
+      const exact = await supabase.rpc("lookup_rsvp_by_name", { p_name: name });
+      if (exact.error) {
+        throw new Error("Carian RSVP tidak tersedia buat masa ini. Sila cuba sebentar lagi.");
+      }
+      return Array.isArray(exact.data) ? (exact.data as RsvpLookupResult[]) : [];
+    }
 
     if (error) {
       throw new Error("Carian RSVP tidak tersedia buat masa ini. Sila cuba sebentar lagi.");
@@ -2257,7 +2267,7 @@ const RestoreRsvpPanel = ({
   const search = async () => {
     const trimmed = query.trim();
     if (trimmed.length < 3) {
-      setMessage("Masukkan nama penuh (sekurang-kurangnya 3 aksara).");
+      setMessage("Masukkan sekurang-kurangnya 3 huruf daripada nama anda.");
       return;
     }
 
@@ -2304,7 +2314,7 @@ const RestoreRsvpPanel = ({
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Nama seperti semasa RSVP"
+          placeholder="Cth: Aidit"
           aria-label="Nama seperti semasa RSVP"
           className="min-w-0 flex-1 rounded-full border border-[#e4dccb] bg-white px-3 py-2 text-sm text-slate-700"
         />
