@@ -75,7 +75,7 @@ const quickCards: Array<{
 
 const paymentUrl = "https://payment.tngdigital.com.my/sc/bDLob4bj0L";
 
-const calendarDetails = "20261224T040000Z/20261224T080000Z";
+const calendarDetails = "20261224T040000Z/20261224T083000Z";
 const calendarText = encodeURIComponent("Aidit & Athirah Wedding Reception");
 const calendarLocation = encodeURIComponent("Moara Hall, Kota Bharu, Kelantan");
 const calendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${calendarText}&dates=${calendarDetails}&location=${calendarLocation}`;
@@ -87,8 +87,8 @@ const invitationGuideStorageKey = "forever-pass-guide-shown-v1";
 const checkInStorageKey = "forever-pass-checkin-v1";
 const mutedStorageKey = "forever-pass-muted-v1";
 const rsvpClosedAckStorageKey = "forever-pass-rsvp-closed-ack-v1";
-const rsvpDeadlineMs = new Date("2026-12-17T23:59:59+08:00").getTime();
-const isRsvpClosed = () => Date.now() > rsvpDeadlineMs;
+// RSVP is open for late guests too: no deadline. Guests must still submit an RSVP and wish.
+const isRsvpClosed = () => false;
 
 type CheckInRecord = {
   id: string;
@@ -633,7 +633,7 @@ const Index = () => {
                     <p className="text-xs uppercase tracking-[0.16em] text-white/85">
                       Aidit & Athirah
                     </p>
-                    <p className="mt-1 font-mono text-xs text-white/80">24.12.26</p>
+                    <p className="mt-1 font-mono text-[11px] text-white/80">24 December 2026</p>
                   </button>
 
                   <button
@@ -663,15 +663,10 @@ const Index = () => {
                           {checkIn.attendance === "Unable to attend" ? "" : ` · ${checkIn.pax} tetamu`}
                         </p>
                       </div>
-                    ) : rsvpClosed ? (
-                      <>
-                        <p className="text-xs text-slate-500">Tempoh RSVP</p>
-                        <p className="mt-1 font-mono text-sm font-semibold text-slate-700">Telah tamat</p>
-                      </>
                     ) : (
                       <>
-                        <p className="text-xs text-slate-500">Sila jawab sebelum</p>
-                        <p className="mt-1 font-mono text-sm font-semibold text-slate-700">17 Disember 2026</p>
+                        <p className="text-xs text-slate-500">Status RSVP</p>
+                        <p className="mt-1 font-mono text-sm font-semibold text-slate-700">Terbuka</p>
                       </>
                     )}
                     <Barcode compact />
@@ -685,8 +680,10 @@ const Index = () => {
                   className="mt-3 min-h-20 w-full rounded-[22px] border border-[#d7dbea] bg-[#c7d0e4] px-4 py-4 text-center shadow-md transition-transform duration-300 hover:-translate-y-0.5 sm:px-5"
                 >
                   <p className="font-display text-xl text-slate-700">Kalendar</p>
-                  <p className="mx-auto mt-1 max-w-[280px] font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500 sm:text-[10px] sm:tracking-[0.2em]">
-                    {"Khamis, 24 Disember 2026 / 12:00 tengah\u00A0hari – 4:00 petang"}
+                  <p className="mx-auto mt-1 max-w-[300px] font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500 sm:text-[10px] sm:tracking-[0.2em]">
+                    Khamis, 24 Disember 2026
+                    <br />
+                    {"12:00 tengah\u00A0hari – 4:30 petang"}
                   </p>
                 </button>
 
@@ -810,6 +807,18 @@ const Index = () => {
                   refreshKey={wishesRefreshKey}
                   onWriteWish={() => setActiveInfo("rsvp")}
                 />
+                <footer className="mt-8 border-t border-dashed border-[#e4dccb] pt-6 text-center">
+                  <div className="mx-auto mb-3 h-px w-12 bg-gradient-to-r from-transparent via-[#c9a86a]/70 to-transparent" />
+                  <p className="font-display text-lg italic leading-relaxed text-slate-700">
+                    &ldquo;Baarakallahu lakuma wa baaraka &lsquo;alaikuma wa jama&lsquo;a bainakuma fi khair&rdquo;
+                  </p>
+                  <p className="mx-auto mt-2 max-w-[300px] font-serif text-xs italic leading-relaxed text-slate-500">
+                    Semoga Allah memberkati kalian berdua, melimpahkan keberkatan ke atas kalian, dan menghimpunkan kalian berdua dalam kebaikan.
+                  </p>
+                  <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.26em] text-[#a8895e]">
+                    Aidit &amp; Athirah · 24 Disember 2026
+                  </p>
+                </footer>
               </section>
             </section>
 
@@ -1169,7 +1178,11 @@ const MalayInvitationCard = () => (
       <div className="mt-4 space-y-2 border-y border-dashed border-[#e4dccb] py-3 text-left">
         <div className="flex items-start justify-between gap-3">
           <span className="font-mono text-[6.5px] uppercase tracking-[0.14em] text-[#a29a8a]">Tarikh</span>
-          <span className="text-right font-serif text-[13px] leading-snug text-slate-600">Khamis, 24 Disember 2026</span>
+          <span className="text-right font-serif text-[13px] leading-snug text-slate-600">
+            Khamis, 24 Disember 2026
+            <br />
+            <span className="text-[12px] text-slate-500">14 Rejab 1448H</span>
+          </span>
         </div>
         <div className="flex items-start justify-between gap-3">
           <span className="font-mono text-[6.5px] uppercase tracking-[0.14em] text-[#a29a8a]">Masa</span>
@@ -1239,7 +1252,7 @@ const PassportCover = ({ guestName, onOpen }: { guestName: string; onOpen: () =>
           <p className="text-xs uppercase tracking-[0.24em] text-white/85">Aidit</p>
           <p className="font-serif text-lg italic text-white/80">&</p>
           <p className="text-xs uppercase tracking-[0.24em] text-white/85">Athirah</p>
-          <p className="mt-3 font-mono text-sm text-white/80">24.12.26</p>
+          <p className="mt-3 font-mono text-xs tracking-[0.12em] text-white/80 sm:text-sm">24 December 2026</p>
         </div>
         <Barcode />
       </div>
@@ -1413,6 +1426,9 @@ const Timeline = () => {
         </h2>
         <p className="mt-1 font-serif text-sm italic text-slate-500">
           Aidit &amp; Athirah · menuju selamanya
+        </p>
+        <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.2em] text-[#a8895e]">
+          24 Disember 2026 / 14 Rejab 1448H
         </p>
         <div className="mx-auto mt-4 h-px w-12 bg-gradient-to-r from-transparent via-[#c9a86a]/70 to-transparent" />
       </div>
@@ -1682,7 +1698,7 @@ const GuestWishes = ({
           </p>
           <h2 className="mt-1 font-display text-2xl text-slate-700">Dari Tetamu Kami</h2>
           <p className="mt-1 font-serif text-sm italic text-slate-500">
-            nota kecil buat kami berdua
+            Nota kecil buat kami berdua
           </p>
         </div>
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e4dccb] bg-[#f9f7f1] text-[#c9a86a]">
@@ -3164,10 +3180,6 @@ const RsvpForm = ({
           {saving ? "Menyimpan..." : "Hantar RSVP"}
         </button>
 
-        <p className="text-center font-serif text-[11px] italic leading-relaxed text-slate-400">
-          Sila sahkan sebelum 17 Disember 2026.
-        </p>
-
         <div className="flex items-center justify-between border-t border-dashed border-[#e4dccb] pt-2 font-mono text-[6px] uppercase tracking-[0.14em] text-slate-400">
           <span>Aidit &amp; Athirah</span>
           <span>24.12.26</span>
@@ -3198,8 +3210,11 @@ function renderPopup(
               className="w-[88%] max-w-[310px] drop-shadow-[0_14px_22px_rgba(67,80,106,0.18)]"
             />
           </div>
-          <p className="font-mono text-xs uppercase tracking-[0.18em]">Khamis, 24 Disember 2026</p>
-          <p className="text-sm text-slate-600">12:00 tengah hari – 4:00 petang</p>
+          <div className="space-y-1">
+            <p className="font-mono text-xs uppercase tracking-[0.18em]">Khamis, 24 Disember 2026</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-600">14 Rejab 1448H</p>
+          </div>
+          <p className="text-sm text-slate-600">12:00 tengah hari – 4:30 petang</p>
           <div className="grid grid-cols-2 gap-3">
             <a
               href={calendarUrl}

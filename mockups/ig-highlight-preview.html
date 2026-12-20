@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Preview: Instagram Highlight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --cream: #f8f5ef;
+    --ink: #2f3a4a;
+    --muted: #7d8794;
+    --gold: #c9a45c;
+    --blue: #6f7fa0;
+    --card: #ffffff;
+    --line: #e6e0d4;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Inter", system-ui, sans-serif;
+    background: #ece7dc;
+    color: var(--ink);
+    padding: 32px 16px 64px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+  .note {
+    font-size: 13px; color: var(--muted);
+    background: #fffdf7; border: 1px dashed var(--gold);
+    border-radius: 12px; padding: 12px 16px; margin-bottom: 28px;
+  }
+  h1, h2 { font-family: "Playfair Display", serif; font-weight: 400; margin: 0; }
+  .eyebrow {
+    font-size: 11px; letter-spacing: .24em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 8px;
+  }
+
+  /* Section: highlight links */
+  .section {
+    background: var(--cream);
+    border-radius: 24px;
+    padding: 40px 28px;
+    text-align: center;
+    margin-bottom: 28px;
+    box-shadow: 0 10px 30px rgba(47,58,74,.08);
+  }
+  .section h2 { font-size: 30px; }
+  .section p.sub { color: var(--muted); font-size: 14px; margin: 10px 0 28px; }
+  .btn-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 22px; border-radius: 999px;
+    text-decoration: none; font-weight: 500; font-size: 14px;
+    border: 1px solid var(--blue); color: var(--ink); background: #fff;
+    transition: transform .15s ease, background .15s ease;
+  }
+  .btn:hover { transform: translateY(-2px); background: #f1f4fa; }
+  .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn.primary:hover { background: #5d6d8f; }
+  .btn .ig-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: linear-gradient(45deg, #f09433, #dc2743, #bc1888);
+  }
+
+  /* Section: table card with QR */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--card); border-radius: 20px; padding: 28px;
+    box-shadow: 0 10px 30px rgba(47,58,74,.08);
+  }
+  .panel h3 { font-family: "Playfair Display", serif; font-weight: 400; font-size: 22px; margin: 0 0 6px; }
+  .panel p { font-size: 14px; color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+  .qr-row { display: flex; gap: 18px; align-items: center; }
+  .qr {
+    width: 120px; height: 120px; flex: 0 0 120px;
+    border-radius: 12px; border: 1px solid var(--line);
+    background:
+      repeating-conic-gradient(#2f3a4a 0% 25%, transparent 0% 50%) 0 0 / 14px 14px;
+    opacity: .85;
+    position: relative;
+  }
+  .qr::after {
+    content: "QR"; position: absolute; inset: 0; display: grid; place-items: center;
+    background: #fff; margin: 22%; font-size: 12px; color: var(--muted); border-radius: 6px;
+  }
+  .qr-label { font-size: 13px; color: var(--ink); }
+  .qr-label b { display: block; font-weight: 600; margin-bottom: 4px; }
+
+  /* Section: story template preview */
+  .story {
+    width: 200px; aspect-ratio: 9 / 16; margin: 0 auto;
+    border-radius: 18px; position: relative; overflow: hidden;
+    background: linear-gradient(180deg, #cfd8e6 0%, #e9e2d3 100%);
+    border: 1px solid var(--line);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 22px 16px; text-align: center;
+  }
+  .story .top { font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  .story .names { font-family: "Playfair Display", serif; font-size: 22px; color: var(--ink); }
+  .story .cta { font-size: 11px; color: var(--ink); line-height: 1.5; }
+  .story .handle { font-weight: 600; color: var(--blue); }
+  .story .mini-qr {
+    width: 56px; height: 56px; border-radius: 8px; background: #fff; border: 1px solid var(--line);
+    margin: 0 auto;
+    background-image: repeating-conic-gradient(#2f3a4a 0% 25%, transparent 0% 50%);
+    background-size: 8px 8px; opacity: .8;
+  }
+  .steps { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.7; color: var(--ink); }
+  .hashtag {
+    display: inline-block; margin-top: 10px; padding: 6px 12px; border-radius: 999px;
+    background: #fff; border: 1px solid var(--gold); color: #8a6a2a; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="note">
+    <strong>Preview sahaja.</strong> Butang guna link Instagram sebenar. Handle <code>@handle_awak</code> dan hashtag masih placeholder. QR ialah kotak sementara; QR sebenar akan dijana kemudian.
+  </div>
+
+  <!-- 1. Section di laman jemputan -->
+  <div class="eyebrow">Di laman jemputan</div>
+  <section class="section">
+    <div class="eyebrow">Instagram</div>
+    <h2>Tonton Kenangan Kami</h2>
+    <p class="sub">Dua highlight di profil kami. Klik untuk tengok terus di Instagram.</p>
+    <div class="btn-row">
+      <a class="btn primary" href="https://www.instagram.com/s/aGlnaGxpZ2h0OjE4MTM3MTMyNDA0ODE5NDE1?lqvp=MXY0Yzc3Y2hwdGZnYQ%3D%3D" target="_blank" rel="noopener">
+        <span class="ig-dot"></span> Highlight Majlis
+      </a>
+      <a class="btn" href="https://www.instagram.com/s/aGlnaGxpZ2h0OjE4MTIzMTI3ODUwMDc4NTI5?avpt=ZXAxNjl6ajFpMm4x" target="_blank" rel="noopener">
+        <span class="ig-dot"></span> Highlight Kenangan
+      </a>
+    </div>
+  </section>
+
+  <!-- 2 & 3. Meja + mention -->
+  <div class="grid">
+
+    <div class="panel">
+      <div class="eyebrow">Atas meja</div>
+      <h3>Scan untuk tengok story kami</h3>
+      <p>Letak kad kecil di setiap meja. Tetamu scan terus dengan kamera telefon.</p>
+      <div class="qr-row">
+        <div class="qr" aria-label="Placeholder QR"></div>
+        <div class="qr-label">
+          <b>Highlight Instagram</b>
+          Scan &rarr; buka highlight kami
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="eyebrow">Minta mention</div>
+      <h3>Post story, tag kami</h3>
+      <p>Tetamu download template dan post di story mereka.</p>
+      <ol class="steps">
+        <li>Download template story</li>
+        <li>Post di story Instagram</li>
+        <li>Tag <span class="hashtag" style="margin:0;border:none;background:none;padding:0;color:var(--blue);font-weight:600">@handle_awak</span></li>
+        <li>Tambah hashtag <span class="hashtag">#AiditAthirah</span></li>
+      </ol>
+    </div>
+
+  </div>
+
+  <!-- Contoh template story -->
+  <div class="section" style="margin-top:28px">
+    <div class="eyebrow">Contoh template story (9:16)</div>
+    <h2 style="font-size:24px;margin-bottom:24px">Yang tetamu post</h2>
+    <div class="story">
+      <div class="top">Instagram Story</div>
+      <div>
+        <div class="names">Aidit &amp; Athirah</div>
+        <div class="cta" style="margin-top:10px">Tag <span class="handle">@handle_awak</span><br/>#AiditAthirah</div>
+      </div>
+      <div>
+        <div class="mini-qr" aria-label="Placeholder QR kecil"></div>
+        <div class="cta" style="margin-top:6px;font-size:9px">Scan untuk highlight</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

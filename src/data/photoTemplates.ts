@@ -65,7 +65,7 @@ export function addPhotoBoxPath(
   ctx.closePath();
 }
 
-function fillOutsidePhotoBox(
+export function fillOutsidePhotoBox(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
@@ -81,7 +81,7 @@ function fillOutsidePhotoBox(
   ctx.restore();
 }
 
-function strokePhotoBox(
+export function strokePhotoBox(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
@@ -107,7 +107,7 @@ function strokePhotoBox(
   ctx.restore();
 }
 
-function drawCornerFlourish(
+export function drawCornerFlourish(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -140,7 +140,7 @@ function drawCornerFlourish(
   ctx.restore();
 }
 
-function drawLeafSprig(
+export function drawLeafSprig(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,

@@ -15,7 +15,7 @@ const events = [
     title: "Resepsi",
     subtitle: "Wedding Reception",
     date: "28 June 2025",
-    time: "11:30 AM – 4:00 PM",
+    time: "11:30 AM – 4:30 PM",
     venue: "Dewan Seri Melati, Shah Alam",
     dress: "Dusty Pink & Gold",
     note: "All guests are warmly welcomed",

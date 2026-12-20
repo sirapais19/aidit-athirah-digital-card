@@ -241,7 +241,7 @@ const drawPolaroidScene = (
   ctx.fillText("AIDIT & ATHIRAH", 54, h * 0.945);
   ctx.fillStyle = "#64748b";
   ctx.font = '500 16px "Source Code Pro", monospace';
-  ctx.fillText("GATE  ·  MOARA HALL", 54, h * 0.972);
+  ctx.fillText("24  ·  12  ·  2026", 54, h * 0.972);
 
   drawBarcode(ctx, w * 0.42, h * 0.915, w * 0.28, 42);
 
