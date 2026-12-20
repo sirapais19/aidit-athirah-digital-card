@@ -16,6 +16,7 @@ const VisaTile = ({
   accent = "gold",
   wide = false,
   tone = "passport",
+  badge = "Jemputan",
   onClick,
 }: {
   icon: typeof Camera;
@@ -25,6 +26,7 @@ const VisaTile = ({
   accent?: VisaAccent;
   wide?: boolean;
   tone?: "passport" | "kraft";
+  badge?: string;
   onClick: () => void;
 }) => {
   const kraft = tone === "kraft";
@@ -68,7 +70,7 @@ const VisaTile = ({
       </span>
       {wide && (
         <span className="rounded-full border border-[#c9a86a]/40 bg-[#f5efe2] px-2 py-1 font-mono text-[5.5px] uppercase tracking-[0.1em] text-[#a8895e]">
-          Jemputan
+          {badge}
         </span>
       )}
     </button>

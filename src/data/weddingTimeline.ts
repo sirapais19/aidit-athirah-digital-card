@@ -67,7 +67,7 @@ export const weddingTimelineEvents: WeddingTimelineEvent[] = [
     time: "9.00",
     period: "PAGI",
     title: "Ketibaan Ahli Keluarga dan Tetamu Undangan",
-    detail: "Ketibaan keluarga kedua-dua belah pihak dan tetamu undangan.",
+    detail: "Ketibaan keluarga kedua-dua belah pihak dan tetamu.",
   },
   {
     session: "akad",
@@ -81,58 +81,57 @@ export const weddingTimelineEvents: WeddingTimelineEvent[] = [
     time: "9.15",
     period: "PAGI",
     title: "Perarakan Masuk Pengantin",
-    detail: "Pengantin diiringi ibu menuju ke tempat akad nikah.",
+    bullets: [
+      "Pengantin lelaki diiringi ibu menuju ke kerusi akad nikah.",
+      "Pembawa dulang mas kahwin.",
+      "Pengantin perempuan diiringi ibu menuju ke pelamin akad nikah.",
+    ],
   },
   {
     session: "akad",
     time: "9.25",
     period: "PAGI",
     title: "Majlis Akad Nikah Bermula",
-    detail: "Majlis diserahkan kepada Imam (Jurunikah).",
+    bullets: [
+      "Majlis diserahkan kepada Tok Kadi (Jurunikah).",
+      "Khutbah nikah oleh Jurunikah.",
+      "Lafaz Ijab dan Qabul.",
+      "Lafaz Taklik.",
+    ],
   },
   {
     session: "akad",
     time: "9.35",
     period: "PAGI",
     title: "Lafaz Akad Nikah dan Pengesahan",
-    detail:
-      "Pengantin lelaki melafazkan akad nikah dan disahkan oleh jurunikah serta saksi.",
+    detail: "Pengantin lelaki melafazkan ijab dan qabul sebelum disahkan oleh jurunikah serta saksi.",
   },
   {
     session: "akad",
-    time: "9.40",
+    time: "9.45",
     period: "PAGI",
     title: "Lafaz Taklik dan Menandatangani Dokumen",
     detail: "Penyempurnaan lafaz taklik serta urusan dokumentasi pernikahan.",
   },
   {
     session: "akad",
-    time: "9.50",
-    period: "PAGI",
-    title: "Batal Air Sembahyang",
-    detail:
-      "Penyerahan cincin dan rantai sebagai tanda kasih serta ikatan suci pasangan suami isteri.",
-  },
-  {
-    session: "akad",
     time: "9.55",
     period: "PAGI",
-    title: "Salam Restu Ibu Bapa",
-    detail: "Pengantin memohon restu dan doa daripada kedua-dua ibu bapa.",
+    title: "Sesi Batal Air Sembahyang",
+    bullets: [
+      "Pengantin Lelaki bersalaman dan mengiringi ibu pengantin perempuan.",
+      "Bacaan doa di ubun-ubun Pengantin Perempuan.",
+      "Penyerahan mas kahwin.",
+      "Sarung cincin kedua-dua pengantin.",
+      
+    ],
   },
   {
     session: "akad",
     time: "10.10",
     period: "PAGI",
-    title: "Sarung Cincin",
-    detail: "Simbolik kasih dan permulaan perjalanan baharu bersama.",
-  },
-  {
-    session: "akad",
-    time: "10.15",
-    period: "PAGI",
-    title: "Penyerahan Mas Kahwin",
-    detail: "Penyempurnaan pemberian mas kahwin kepada pengantin perempuan.",
+    title: "Salam Restu Ibu Bapa",
+    detail: "Pengantin memohon restu dan doa daripada kedua-dua ibu bapa.",
   },
   {
     session: "akad",
@@ -193,7 +192,7 @@ export const weddingTimelineEvents: WeddingTimelineEvent[] = [
     time: "12.40",
     period: "TGH HARI",
     title: "Bacaan Doa",
-    detail: "Mohon keberkatan dan rahmat Allah agar majlis berjalan lancar.",
+    detail: "Memohon keberkatan dan rahmat Allah agar majlis berjalan lancar.",
   },
   {
     session: "resepsi",
@@ -207,13 +206,26 @@ export const weddingTimelineEvents: WeddingTimelineEvent[] = [
     time: "1.00",
     period: "PETANG",
     title: "Sesi Bergambar Keluarga",
-    detail: "Bersama keluarga terdekat kedua-dua belah pihak.",
+    groups: [
+      {
+        label: "Pihak Pengantin Perempuan",
+        items: [
+          
+        ],
+      },
+      {
+        label: "Pihak Pengantin Lelaki",
+        items: [
+          
+        ],
+      },
+    ],
   },
   {
     session: "resepsi",
     time: "1.30",
     period: "PETANG",
-    title: "Makan Beradab",
+    title: "Sesi Makan Beradab",
     bullets: [
       "Pasangan pengantin menikmati hidangan.",
       "Tetamu dijemput menikmati hidangan.",
@@ -224,8 +236,9 @@ export const weddingTimelineEvents: WeddingTimelineEvent[] = [
     time: "2.00",
     period: "PETANG",
     title: "Sesi Bebas dan Santai",
-    detail:
-      "Bergambar bebas bersama pengantin di photobooth (2.00 – 3.30 petang).",
+    bullets: [
+      "Bergambar bebas bersama pengantin di photobooth (2.00 hingga 3.30 petang).",
+    ],
   },
   {
     session: "resepsi",

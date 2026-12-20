@@ -61,10 +61,12 @@ const filters: Array<{ id: PhotoFilterId; name: string; css: string; swatch: str
 
 const GuestPhotoCamera = ({
   initialTemplateId = null,
+  hideTemplates = false,
   onCapture,
   onClose,
 }: {
   initialTemplateId?: string | null;
+  hideTemplates?: boolean;
   onCapture: (blob: Blob, filter: PhotoFilterId, templateId: string | null) => void;
   onClose: () => void;
 }) => {
@@ -380,23 +382,25 @@ const GuestPhotoCamera = ({
               <Sparkles className="h-3 w-3" />
               Filter
             </button>
-            <button
-              type="button"
-              onClick={() => setPanelMode("template")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
-                panelMode === "template"
-                  ? "bg-white/20 text-[#f0b35f]"
-                  : "text-white/60 hover:text-white"
-              }`}
-            >
-              <Frame className="h-3 w-3" />
-              Template ({ALL_PHOTO_TEMPLATES.length})
-            </button>
+            {!hideTemplates && (
+              <button
+                type="button"
+                onClick={() => setPanelMode("template")}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+                  panelMode === "template"
+                    ? "bg-white/20 text-[#f0b35f]"
+                    : "text-white/60 hover:text-white"
+                }`}
+              >
+                <Frame className="h-3 w-3" />
+                Template ({ALL_PHOTO_TEMPLATES.length})
+              </button>
+            )}
           </div>
 
           <div className="overflow-x-auto pb-1">
             <div className="flex w-max min-w-full justify-start gap-2 px-1 py-1 sm:justify-center">
-              {panelMode === "filter" ? (
+              {hideTemplates || panelMode === "filter" ? (
                 filters.map((item) => (
                   <button
                     key={item.id}

@@ -6,14 +6,19 @@ import {
   BookOpen,
   Camera,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Frame,
   Gift,
   Heart,
   ImagePlus,
   Images,
+  Instagram,
   Loader2,
+  Pause,
   PenLine,
+  Play,
   Plus,
   RefreshCw,
   Share2,
@@ -45,11 +50,30 @@ import {
 } from "@/lib/photoUpload";
 import PhotoBarcode from "@/components/photos/PhotoBarcode";
 import PhotoLogEntry from "@/components/photos/PhotoLogEntry";
+import IgStoryPicker from "@/components/photos/IgStoryPicker";
 import VisaTile, { type VisaAccent } from "@/components/photos/VisaTile";
 import WishPostcard from "@/components/photos/WishPostcard";
+import { STORY_TEMPLATES, getStoryTemplateById } from "@/data/igStoryTemplates";
+import { composeStoryImage } from "@/lib/igStoryRenderer";
 
 const GuestPhotos = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const storyFileInputRef = useRef<HTMLInputElement>(null);
+  const [igStoryPickerOpen, setIgStoryPickerOpen] = useState(false);
+  const [selectedStoryTemplateId, setSelectedStoryTemplateId] = useState(
+    STORY_TEMPLATES.find((template) => template.id === "botanical-frame")?.id ??
+      STORY_TEMPLATES[0].id,
+  );
+  const [storyPreview, setStoryPreview] = useState<{
+    blob: Blob;
+    previewUrl: string;
+    templateId: string;
+  } | null>(null);
+  const [storySourceBlob, setStorySourceBlob] = useState<Blob | null>(null);
+  const [storyApplying, setStoryApplying] = useState(false);
+  const [storyError, setStoryError] = useState("");
+  const [storyInfo, setStoryInfo] = useState("");
+  const [storyCameraOpen, setStoryCameraOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [boothSetupOpen, setBoothSetupOpen] = useState(false);
   const [boothMode, setBoothMode] = useState<PhotoBoothMode>("strip-3");
@@ -71,6 +95,12 @@ const GuestPhotos = () => {
   const [galleryLoading, setGalleryLoading] = useState(true);
   const [galleryError, setGalleryError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [pendingNewPhotos, setPendingNewPhotos] = useState<GuestPhoto[]>([]);
+  const [slideshowOpen, setSlideshowOpen] = useState(false);
+  const [slideshowPlaying, setSlideshowPlaying] = useState(true);
+  const [slideshowIndex, setSlideshowIndex] = useState(0);
+  const photosRef = useRef<GuestPhoto[]>([]);
+  const slideshowOpenRef = useRef(false);
   const [activePhoto, setActivePhoto] = useState<GuestPhoto | null>(null);
   const [activeTab, setActiveTab] = useState<"gallery" | "wishes">("gallery");
   const [sortMode, setSortMode] = useState<"recent" | "popular">("recent");
@@ -92,6 +122,12 @@ const GuestPhotos = () => {
       setWishName(guest);
     }
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (storyPreview) URL.revokeObjectURL(storyPreview.previewUrl);
+    };
+  }, [storyPreview]);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -145,6 +181,68 @@ const GuestPhotos = () => {
   }, [refreshKey]);
 
   useEffect(() => {
+    photosRef.current = photos;
+  }, [photos]);
+
+  useEffect(() => {
+    slideshowOpenRef.current = slideshowOpen;
+  }, [slideshowOpen]);
+
+  // Light polling keeps the gallery fresh during the reception without
+  // interrupting the guest with a full reload. New photos wait behind a badge
+  // unless the live slideshow is open, where they are added immediately.
+  useEffect(() => {
+    if (!photoApiUrl) return;
+
+    let active = true;
+
+    const poll = async () => {
+      if (document.visibilityState === "hidden") return;
+
+      try {
+        const response = await fetch(
+          `${photoApiUrl}/api/photos?visitor_id=${encodeURIComponent(getVisitorId())}&limit=300`,
+          { cache: "no-store" },
+        );
+        if (!response.ok) return;
+
+        const { photos: items } = (await response.json()) as { photos: GuestPhoto[] };
+        if (!active) return;
+
+        const currentIds = new Set(photosRef.current.map((photo) => photo.id));
+        const newItems = items.filter((photo) => !currentIds.has(photo.id));
+        if (newItems.length === 0) return;
+
+        if (slideshowOpenRef.current) {
+          setPhotos((current) => [...newItems, ...current]);
+          setPendingNewPhotos([]);
+          return;
+        }
+
+        setPendingNewPhotos((existing) => {
+          const known = new Set([...currentIds, ...existing.map((photo) => photo.id)]);
+          const unique = newItems.filter((photo) => !known.has(photo.id));
+          return unique.length > 0 ? [...unique, ...existing] : existing;
+        });
+      } catch {
+        // Silent: the manual refresh button still reports errors.
+      }
+    };
+
+    const timer = window.setInterval(() => void poll(), 45_000);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") void poll();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
     let active = true;
     setWishesLoading(true);
 
@@ -187,10 +285,83 @@ const GuestPhotos = () => {
     [photos],
   );
 
+  const slideshowPhoto = visiblePhotos[slideshowIndex] ?? visiblePhotos[0];
+
+  useEffect(() => {
+    if (!slideshowOpen) return;
+    if (visiblePhotos.length === 0) {
+      setSlideshowOpen(false);
+      return;
+    }
+    setSlideshowIndex((current) =>
+      Math.min(current, Math.max(0, visiblePhotos.length - 1)),
+    );
+  }, [slideshowOpen, visiblePhotos.length]);
+
+  useEffect(() => {
+    if (!slideshowOpen || !slideshowPlaying || visiblePhotos.length < 2) return;
+
+    const timer = window.setInterval(() => {
+      setSlideshowIndex((current) => (current + 1) % visiblePhotos.length);
+    }, 5000);
+
+    return () => window.clearInterval(timer);
+  }, [slideshowOpen, slideshowPlaying, visiblePhotos.length]);
+
+  useEffect(() => {
+    if (!slideshowOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSlideshowOpen(false);
+        return;
+      }
+      if (visiblePhotos.length < 2) return;
+      if (event.key === "ArrowRight") {
+        setSlideshowIndex((current) => (current + 1) % visiblePhotos.length);
+      } else if (event.key === "ArrowLeft") {
+        setSlideshowIndex(
+          (current) => (current - 1 + visiblePhotos.length) % visiblePhotos.length,
+        );
+      }
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [slideshowOpen, visiblePhotos.length]);
+
   const isLive = useMemo(() => {
     const wedding = new Date("2026-12-24T12:00:00+08:00");
     return malaysiaDate(new Date()) === malaysiaDate(wedding);
   }, []);
+
+  const reloadGallery = () => {
+    setPendingNewPhotos([]);
+    setRefreshKey((key) => key + 1);
+  };
+
+  const applyPendingPhotos = () => {
+    if (pendingNewPhotos.length === 0) return;
+    setPhotos((current) => [...pendingNewPhotos, ...current]);
+    setPendingNewPhotos([]);
+  };
+
+  const openSlideshow = () => {
+    if (visiblePhotos.length === 0) return;
+    if (pendingNewPhotos.length > 0) {
+      setPhotos((current) => [...pendingNewPhotos, ...current]);
+      setPendingNewPhotos([]);
+    }
+    setSlideshowIndex(0);
+    setSlideshowPlaying(true);
+    setSlideshowOpen(true);
+  };
 
   const scrollToGallery = () => {
     document.getElementById("galeri")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -376,6 +547,115 @@ const GuestPhotos = () => {
     void applyTemplateToRawBlob(rawBlob, templateId);
   };
 
+  const openIgStoryPicker = () => {
+    setStoryError("");
+    setStoryInfo("");
+    setIgStoryPickerOpen(true);
+  };
+
+  const processStoryTemplate = async (rawBlob: Blob, templateId: string) => {
+    const template = getStoryTemplateById(templateId);
+    if (!template) return;
+
+    setStoryApplying(true);
+    setStoryError("");
+    setStoryInfo("");
+    try {
+      const storyBlob = await composeStoryImage(rawBlob, template);
+      setStorySourceBlob(rawBlob);
+      setStoryPreview({
+        blob: storyBlob,
+        previewUrl: URL.createObjectURL(storyBlob),
+        templateId: template.id,
+      });
+      setSelectedStoryTemplateId(template.id);
+      setIgStoryPickerOpen(false);
+    } catch (error) {
+      console.error("Failed to compose IG story:", error);
+      setStoryError("Story gagal diproses. Sila cuba lagi.");
+    } finally {
+      setStoryApplying(false);
+    }
+  };
+
+  const handleStoryFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setStoryError("Sila pilih fail gambar sahaja.");
+      return;
+    }
+    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+      setStoryError(`Saiz gambar mesti kurang daripada ${MAX_FILE_MB}MB.`);
+      return;
+    }
+
+    void processStoryTemplate(file, selectedStoryTemplateId);
+  };
+
+  const handleStoryCameraCapture = (rawBlob: Blob) => {
+    setStoryCameraOpen(false);
+    void processStoryTemplate(rawBlob, selectedStoryTemplateId);
+  };
+
+  const downloadStoryImage = () => {
+    if (!storyPreview) return;
+    const link = document.createElement("a");
+    link.href = storyPreview.previewUrl;
+    link.download = `aidit-athirah-story-${storyPreview.templateId}.jpg`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
+  const shareStoryToInstagram = async () => {
+    if (!storyPreview) return;
+    setStoryError("");
+    setStoryInfo("");
+
+    const fileName = `aidit-athirah-story-${storyPreview.templateId}.jpg`;
+    const file = new File([storyPreview.blob], fileName, { type: "image/jpeg" });
+    const shareNavigator = navigator as Navigator & {
+      canShare?: (data: ShareData) => boolean;
+      share?: (data: ShareData) => Promise<void>;
+    };
+    const isMobileDevice =
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+      window.matchMedia?.("(pointer: coarse)").matches;
+
+    // Desktop browsers may expose an OS share dialog that has no Instagram
+    // target. Use native share only on mobile/tablet; on desktop download and
+    // open Instagram directly.
+    if (isMobileDevice && shareNavigator.canShare?.({ files: [file] }) && shareNavigator.share) {
+      try {
+        await shareNavigator.share({
+          files: [file],
+          title: "Aidit & Athirah",
+          text: "Kongsi momen kami di IG Story ✨",
+        });
+        setStoryInfo("Gambar dihantar ke menu kongsi. Pilih Instagram → Story.");
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+
+    downloadStoryImage();
+    setStoryInfo("Gambar disimpan. Instagram dibuka — upload sebagai Story.");
+    const opened = window.open("https://www.instagram.com/", "_blank");
+    if (opened) {
+      try {
+        opened.opener = null;
+      } catch {
+        // Cross-origin window; ignore.
+      }
+    } else {
+      window.location.href = "https://www.instagram.com/";
+    }
+  };
+
   const openBoothSetup = () => {
     setFormError("");
     setBoothSetupOpen(true);
@@ -478,7 +758,7 @@ const GuestPhotos = () => {
       setStripInitialShots([]);
       setStripInitialLayout("strip-3");
       setThankYouOpen(true);
-      setRefreshKey((key) => key + 1);
+      reloadGallery();
     } catch (error) {
       console.error("Failed to upload guest photo:", error);
       const detail = error instanceof Error ? error.message : "";
@@ -619,6 +899,17 @@ const GuestPhotos = () => {
                     window.location.href = `/?${params.toString()}`;
                   }}
                 />
+                <VisaTile
+                  tone="kraft"
+                  wide
+                  icon={Instagram}
+                  code="TAG 08"
+                  title="IG Story"
+                  subtitle={`${STORY_TEMPLATES.length} template story · Kongsi ke Instagram`}
+                  accent="rose"
+                  badge="Instagram"
+                  onClick={openIgStoryPicker}
+                />
               </div>
 
               <div className="mt-3 border-t border-dashed border-[#b79c72]/50 pt-2">
@@ -636,6 +927,13 @@ const GuestPhotos = () => {
             accept="image/*"
             className="hidden"
             onChange={handleFile}
+          />
+          <input
+            ref={storyFileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleStoryFile}
           />
         </section>
 
@@ -680,6 +978,11 @@ const GuestPhotos = () => {
                   }`}
                 >
                   Galeri
+                  {pendingNewPhotos.length > 0 && (
+                    <span className="ml-1 inline-flex min-w-[16px] items-center justify-center rounded-full bg-[#c9a86a] px-1 py-0.5 text-[8px] leading-none text-white">
+                      {pendingNewPhotos.length}
+                    </span>
+                  )}
                 </button>
                 <button
                   type="button"
@@ -723,15 +1026,39 @@ const GuestPhotos = () => {
                         Popular
                       </button>
                     </div>
+                    <div className="flex items-center gap-2">
+                      {visiblePhotos.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={openSlideshow}
+                          aria-label="Main slideshow"
+                          title="Main slideshow"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#b79c72]/35 bg-white/45 text-[#8a6a44] transition-colors hover:bg-white/70"
+                        >
+                          <Play className="h-3 w-3 fill-current" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={reloadGallery}
+                        className="inline-flex items-center gap-1 font-mono text-[6px] uppercase tracking-[0.12em] text-[#8a6a44] transition-colors hover:text-[#4d3d2b]"
+                      >
+                        <RefreshCw className="h-3 w-3" />
+                        Muat semula
+                      </button>
+                    </div>
+                  </div>
+
+                  {pendingNewPhotos.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => setRefreshKey((key) => key + 1)}
-                      className="inline-flex items-center gap-1 font-mono text-[6px] uppercase tracking-[0.12em] text-[#8a6a44] transition-colors hover:text-[#4d3d2b]"
+                      onClick={applyPendingPhotos}
+                      className="mt-2 flex w-full items-center justify-center gap-2 rounded-full border border-[#c9a86a]/60 bg-[#e8d8bd]/80 px-4 py-2.5 text-[11px] font-semibold text-[#4d3d2b] shadow-sm transition-colors hover:bg-[#e8d8bd]"
                     >
-                      <RefreshCw className="h-3 w-3" />
-                      Muat semula
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {pendingNewPhotos.length} gambar baru · Ketik untuk tunjuk
                     </button>
-                  </div>
+                  )}
 
                   {galleryLoading ? (
                     <div className="mt-3 grid grid-cols-2 gap-3">
@@ -748,7 +1075,7 @@ const GuestPhotos = () => {
                       <p className="mt-3 text-sm font-medium text-[#5b4a37]">{galleryError}</p>
                       <button
                         type="button"
-                        onClick={() => setRefreshKey((key) => key + 1)}
+                        onClick={reloadGallery}
                         className="mt-3 text-xs font-medium text-[#8a6a44] underline underline-offset-4"
                       >
                         Cuba lagi
@@ -1058,7 +1385,7 @@ const GuestPhotos = () => {
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 overflow-y-auto p-5">
+              <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-2 content-start gap-3 overflow-y-auto p-5">
                 {templateThumbnails.map((tpl) => {
                   const isSelected = selectedTemplateId === tpl.id;
                   return (
@@ -1408,6 +1735,273 @@ const GuestPhotos = () => {
                   </a>
                 </div>
               </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {slideshowOpen && slideshowPhoto && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Slideshow gambar tetamu"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] flex flex-col bg-[#0c0b09]/97 text-white"
+          >
+            <div className="flex items-center justify-between px-4 pb-2 pt-[calc(1rem+env(safe-area-inset-top))]">
+              <div className="flex items-center gap-2">
+                {isLive && (
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                )}
+                <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-white/60">
+                  {isLive ? "Live slideshow" : "Slideshow gambar"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSlideshowOpen(false)}
+                aria-label="Tutup slideshow"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="relative flex flex-1 items-center justify-center overflow-hidden px-4">
+              <button
+                type="button"
+                onClick={() =>
+                  setSlideshowIndex(
+                    (current) =>
+                      (current - 1 + visiblePhotos.length) % Math.max(visiblePhotos.length, 1),
+                  )
+                }
+                aria-label="Gambar sebelum ini"
+                className="absolute left-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white/80 backdrop-blur-sm transition-colors hover:bg-black/60"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+
+              <motion.img
+                key={slideshowPhoto.id}
+                initial={{ opacity: 0, scale: 0.985 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.35 }}
+                src={slideshowPhoto.image_url}
+                alt={`Gambar daripada ${slideshowPhoto.guest_name || "tetamu"}`}
+                className="max-h-[68svh] w-full max-w-[900px] rounded-[18px] object-contain"
+              />
+
+              <button
+                type="button"
+                onClick={() =>
+                  setSlideshowIndex(
+                    (current) => (current + 1) % Math.max(visiblePhotos.length, 1),
+                  )
+                }
+                aria-label="Gambar seterusnya"
+                className="absolute right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white/80 backdrop-blur-sm transition-colors hover:bg-black/60"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 text-center">
+              <p className="font-display text-xl">{slideshowPhoto.guest_name || "Tetamu"}</p>
+              {slideshowPhoto.message && (
+                <p className="mx-auto mt-1 max-w-[560px] font-serif text-sm italic leading-relaxed text-white/70">
+                  “{slideshowPhoto.message}”
+                </p>
+              )}
+
+              <div className="mt-3 flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSlideshowPlaying((current) => !current)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-white/20"
+                >
+                  {slideshowPlaying ? (
+                    <>
+                      <Pause className="h-3.5 w-3.5" />
+                      Pause
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      Main
+                    </>
+                  )}
+                </button>
+                <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/50">
+                  {slideshowIndex + 1} / {visiblePhotos.length}
+                </span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <IgStoryPicker
+        open={igStoryPickerOpen}
+        selectedTemplateId={selectedStoryTemplateId}
+        applying={storyApplying}
+        error={storyError}
+        onSelectTemplate={setSelectedStoryTemplateId}
+        onPickFromGallery={() => storyFileInputRef.current?.click()}
+        onOpenCamera={() => setStoryCameraOpen(true)}
+        onClose={() => {
+          setIgStoryPickerOpen(false);
+          setStoryError("");
+        }}
+      />
+
+      <AnimatePresence>
+        {storyCameraOpen && (
+          <GuestPhotoCamera
+            initialTemplateId={null}
+            hideTemplates
+            onClose={() => setStoryCameraOpen(false)}
+            onCapture={(rawBlob) => handleStoryCameraCapture(rawBlob)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {storyPreview && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[96] flex items-end justify-center bg-slate-900/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+            onClick={() => setStoryPreview(null)}
+          >
+            <motion.div
+              initial={{ y: 32, opacity: 0, scale: 0.98 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 24, opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.25 }}
+              onClick={(event) => event.stopPropagation()}
+              className="relative max-h-[92svh] w-full max-w-[420px] overflow-y-auto rounded-t-[28px] border border-white/80 bg-[#f9f7f1] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[28px]"
+            >
+              <button
+                type="button"
+                onClick={() => setStoryPreview(null)}
+                className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-white/70 text-slate-500"
+                aria-label="Tutup"
+              >
+                <X className="h-4 w-4" />
+              </button>
+
+              <p className="inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.26em] text-slate-400">
+                <Instagram className="h-3 w-3" />
+                IG Story siap
+              </p>
+              <h2 className="mt-1 font-display text-2xl text-slate-700">Sedia untuk story</h2>
+
+              <div className="relative mt-3 overflow-hidden rounded-[18px] bg-black/5 p-2">
+                <img
+                  src={storyPreview.previewUrl}
+                  alt="Preview IG Story"
+                  className="mx-auto max-h-[46svh] w-auto rounded-[14px] object-contain"
+                />
+                {storyApplying && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-white/60 backdrop-blur-[1px]">
+                    <Loader2 className="h-6 w-6 animate-spin text-[#72809c]" />
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-3">
+                <p className="mb-1.5 font-mono text-[7px] uppercase tracking-[0.12em] text-slate-400">
+                  Tukar template
+                </p>
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {STORY_TEMPLATES.map((template) => {
+                    const active = template.id === storyPreview.templateId;
+                    return (
+                      <button
+                        key={template.id}
+                        type="button"
+                        disabled={storyApplying}
+                        onClick={() => {
+                          if (storySourceBlob && !active) {
+                            void processStoryTemplate(storySourceBlob, template.id);
+                          }
+                        }}
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors disabled:opacity-50 ${
+                          active
+                            ? "border-[#c9a86a] bg-[#c9a86a] text-white"
+                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-3 w-3 rounded-full border border-black/15"
+                          style={{ background: template.accent }}
+                        />
+                        {template.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {storyError && (
+                <p
+                  role="alert"
+                  className="mt-2 rounded-xl bg-rose-50 px-4 py-3 text-center text-xs text-rose-700"
+                >
+                  {storyError}
+                </p>
+              )}
+
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={downloadStoryImage}
+                  disabled={storyApplying}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#d7dbea] bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-60"
+                >
+                  <Download className="h-3.5 w-3.5 text-[#72809c]" />
+                  Simpan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStoryPreview(null);
+                    setStoryError("");
+                    setStoryInfo("");
+                    setIgStoryPickerOpen(true);
+                  }}
+                  disabled={storyApplying}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#d7dbea] bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-60"
+                >
+                  <ImagePlus className="h-3.5 w-3.5 text-[#72809c]" />
+                  Foto lain
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void shareStoryToInstagram()}
+                disabled={storyApplying}
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-[#72809c] px-5 py-3.5 text-sm font-medium text-white transition-colors hover:bg-[#64728e] disabled:opacity-60"
+              >
+                <Instagram className="h-4 w-4" />
+                Kongsi ke IG Story
+              </button>
+
+              <p
+                className={`mt-2 text-center font-serif text-[11px] italic leading-relaxed ${
+                  storyInfo ? "text-[#72809c]" : "text-slate-400"
+                }`}
+              >
+                {storyInfo ||
+                  "Di telefon, pilih Instagram/Story dari menu kongsi. Jika tidak tersedia, gambar disimpan dan Instagram akan dibuka."}
+              </p>
             </motion.div>
           </motion.div>
         )}
