@@ -64,21 +64,21 @@ export const weddingTimelineEvents: WeddingTimelineEvent[] = [
   // ---------------- SESI 1 · AKAD NIKAH ----------------
   {
     session: "akad",
-    time: "9.00",
+    time: "8.30",
     period: "PAGI",
     title: "Ketibaan Ahli Keluarga dan Tetamu Undangan",
     detail: "Ketibaan keluarga kedua-dua belah pihak dan tetamu.",
   },
   {
     session: "akad",
-    time: "9.10",
+    time: "8.40",
     period: "PAGI",
     title: "Ketibaan Jurunikah, Wali dan Saksi",
     detail: "Persediaan tempat akad nikah dan semakan dokumen.",
   },
   {
     session: "akad",
-    time: "9.15",
+    time: "8.45",
     period: "PAGI",
     title: "Perarakan Masuk Pengantin",
     bullets: [
@@ -89,33 +89,39 @@ export const weddingTimelineEvents: WeddingTimelineEvent[] = [
   },
   {
     session: "akad",
-    time: "9.25",
+    time: "9.00",
     period: "PAGI",
     title: "Majlis Akad Nikah Bermula",
     bullets: [
       "Majlis diserahkan kepada Tok Kadi (Jurunikah).",
       "Khutbah nikah oleh Jurunikah.",
-      "Lafaz Ijab dan Qabul.",
-      "Lafaz Taklik.",
     ],
   },
   {
     session: "akad",
-    time: "9.35",
+    time: "9.15",
     period: "PAGI",
     title: "Lafaz Akad Nikah dan Pengesahan",
-    detail: "Pengantin lelaki melafazkan ijab dan qabul sebelum disahkan oleh jurunikah serta saksi.",
+    detail:
+      "Pengantin lelaki melafazkan ijab dan qabul dan disahkan oleh jurunikah serta saksi.",
   },
   {
     session: "akad",
-    time: "9.45",
+    time: "9.30",
     period: "PAGI",
     title: "Lafaz Taklik dan Menandatangani Dokumen",
     detail: "Penyempurnaan lafaz taklik serta urusan dokumentasi pernikahan.",
   },
   {
     session: "akad",
-    time: "9.55",
+    time: "9.35",
+    period: "PAGI",
+    title: "Solat Sunat dan Sujud Syukur",
+    detail: "Pengantin lelaki menunaikan solat sunat dan melakukan sujud syukur.",
+  },
+  {
+    session: "akad",
+    time: "9.45",
     period: "PAGI",
     title: "Sesi Batal Air Sembahyang",
     bullets: [
@@ -123,19 +129,19 @@ export const weddingTimelineEvents: WeddingTimelineEvent[] = [
       "Bacaan doa di ubun-ubun Pengantin Perempuan.",
       "Penyerahan mas kahwin.",
       "Sarung cincin kedua-dua pengantin.",
-      
+      "Salam pertama sebagai suami isteri.",
     ],
   },
   {
     session: "akad",
-    time: "10.10",
+    time: "10.00",
     period: "PAGI",
     title: "Salam Restu Ibu Bapa",
     detail: "Pengantin memohon restu dan doa daripada kedua-dua ibu bapa.",
   },
   {
     session: "akad",
-    time: "10.20",
+    time: "10.15",
     period: "PAGI",
     title: "Sesi Bergambar",
     detail: "Bersama keluarga terdekat kedua-dua belah pihak.",
@@ -151,22 +157,23 @@ export const weddingTimelineEvents: WeddingTimelineEvent[] = [
   // ---------------- SESI 2 · MAJLIS RESEPSI ----------------
   {
     session: "resepsi",
-    time: "11.30",
+    time: "11.00",
     period: "PAGI",
     title: "Ketibaan Tetamu Jemputan",
-    detail: "Tetamu dijemput hadir dan mengambil tempat di dalam dewan.",
-  },
-  {
-    session: "resepsi",
-    time: "12.00",
-    period: "TGH HARI",
-    title: "Ketibaan Tetamu dan Persediaan Perarakan",
     detail:
-      "Jamuan makan mula dibuka. Tetamu dijemput menikmati hidangan sepanjang majlis berlangsung sehingga 4.30 petang.",
+      "Tetamu jemputan mula hadir dan mengambil tempat di dalam dewan. Jamuan makan telah tersedia dan dibuka kepada para tetamu.",
   },
   {
     session: "resepsi",
-    time: "12.15",
+    time: "11.30",
+    period: "PAGI",
+    title: "Persediaan Perarakan Pengantin",
+    detail:
+      "Persediaan menyambut ketibaan pengantin dan laluan perarakan masuk ke dewan.",
+  },
+  {
+    session: "resepsi",
+    time: "11.45",
     period: "TGH HARI",
     title: "Perarakan Masuk Dulang Hantaran",
     detail:
@@ -174,52 +181,49 @@ export const weddingTimelineEvents: WeddingTimelineEvent[] = [
   },
   {
     session: "resepsi",
-    time: "12.30",
+    time: "12.00",
     period: "TGH HARI",
     title: "Perarakan Masuk Pengantin",
     detail: "Meraikan langkah pertama pasangan mempelai sebagai raja sehari.",
   },
   {
     session: "resepsi",
-    time: "12.30",
-    timeEnd: "3.30",
-    period: "PETANG",
-    title: "Photobooth Dibuka",
-    detail: "Tetamu dijemput merakam kenangan sepanjang majlis.",
-  },
-  {
-    session: "resepsi",
-    time: "12.40",
+    time: "12.15",
     period: "TGH HARI",
     title: "Bacaan Doa",
     detail: "Memohon keberkatan dan rahmat Allah agar majlis berjalan lancar.",
   },
   {
     session: "resepsi",
-    time: "12.50",
-    period: "TGH HARI",
-    title: "Acara Memotong Kek",
-    detail: "Detik simbolik memulakan kehidupan bersama pasangan mempelai.",
-  },
-  {
-    session: "resepsi",
-    time: "1.00",
+    time: "12.25",
     period: "PETANG",
     title: "Sesi Bergambar Keluarga",
     groups: [
       {
         label: "Pihak Pengantin Perempuan",
         items: [
-          
+          "Bersama ibu bapa pengantin perempuan",
+          "Bersama adik-beradik pengantin perempuan",
+          "Bersama keluarga besar sebelah pengantin perempuan",
         ],
       },
       {
         label: "Pihak Pengantin Lelaki",
         items: [
-          
+          "Bersama kedua-dua belah ibu bapa (besan)",
+          "Bersama ibu bapa dan adik-beradik pengantin lelaki",
+          "Bersama keluarga besar sebelah pengantin lelaki",
+          "Bersama keluarga kedua-dua belah pihak dan saudara-mara",
         ],
       },
     ],
+  },
+  {
+    session: "resepsi",
+    time: "12.50",
+    period: "TGH HARI",
+    title: "Acara Memotong Kek",
+    detail: "Memohon keberkatan dan rahmat Allah agar majlis berjalan lancar.",
   },
   {
     session: "resepsi",
@@ -238,11 +242,12 @@ export const weddingTimelineEvents: WeddingTimelineEvent[] = [
     title: "Sesi Bebas dan Santai",
     bullets: [
       "Bergambar bebas bersama pengantin di photobooth (2.00 hingga 3.30 petang).",
+      "Ucapan ringkas daripada wakil keluarga sebagai tanda penghargaan kepada para tetamu.",
     ],
   },
   {
     session: "resepsi",
-    time: "2.15",
+    time: "2.30",
     period: "PETANG",
     title: "Pengantin Menyantuni Tetamu",
     groups: [
@@ -253,6 +258,13 @@ export const weddingTimelineEvents: WeddingTimelineEvent[] = [
         ],
       },
     ],
+  },
+  {
+    session: "resepsi",
+    time: "4.00",
+    period: "PETANG",
+    title: "Sesi Fotografi Outdoor Pengantin",
+    detail: "Pengantin lelaki dan perempuan menjalani sesi fotografi.",
   },
   {
     session: "resepsi",
